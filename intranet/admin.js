@@ -1,389 +1,604 @@
 import { loadComponents, setupUIListeners, showConfirmationModal, showNotification } from './common-ui.js';
 import { db } from './firebase-config.js';
-import { 
-    doc, setDoc, getDoc, addDoc, collection, getDocs, deleteDoc, updateDoc, serverTimestamp, query, orderBy
+import {
+    doc, setDoc, getDoc, addDoc, collection, getDocs, deleteDoc, serverTimestamp, query, orderBy
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { getAllUsers, addUser, updateUser, deleteUser, onAuthReady } from './auth.js';
 
-// --- SERVICE MANAGEMENT FUNCTIONS ---
+// --- CONSTANTS ---
+
+const ROLE_META = {
+    admin:          { label: 'Admin',     cls: 'bg-slate-900/5 text-slate-900 border-slate-900/15 dark:bg-white/10 dark:text-white dark:border-white/20' },
+    bdr:            { label: 'BDR',       cls: 'bg-blue-500/10 text-blue-700 border-blue-500/20 dark:text-blue-300' },
+    bdr_supervisor: { label: 'Líder BDR', cls: 'bg-violet-500/10 text-violet-700 border-violet-500/20 dark:text-violet-300' },
+    closer:         { label: 'Closer',    cls: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20 dark:text-emerald-300' },
+    cs:             { label: 'CS',        cls: 'bg-amber-500/10 text-amber-700 border-amber-500/20 dark:text-amber-300' },
+    producao:       { label: 'Produção',  cls: 'bg-pink-500/10 text-pink-700 border-pink-500/20 dark:text-pink-300' },
+};
+
+const AVATAR_GRADIENTS = [
+    ['#0f172a', '#334155'], ['#1d4ed8', '#3b82f6'], ['#047857', '#10b981'],
+    ['#7c3aed', '#a78bfa'], ['#be185d', '#f472b6'], ['#b45309', '#f59e0b'],
+];
+
+const servicesCollection = () => collection(db, 'artifacts', db.app.options.appId, 'public', 'data', 'services');
+
+// --- HELPERS ---
+
+function el(tag, { className, text, attrs } = {}, children = []) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    if (attrs) Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+    children.forEach((c) => c && node.append(c));
+    return node;
+}
+
+function icon(classes) {
+    return el('i', { className: classes, attrs: { 'aria-hidden': 'true' } });
+}
+
+function initials(name = '') {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    return ((parts[0][0] || '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+}
+
+function avatarGradient(seed = '') {
+    let h = 0;
+    for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const [a, b] = AVATAR_GRADIENTS[h % AVATAR_GRADIENTS.length];
+    return `linear-gradient(135deg, ${a}, ${b})`;
+}
+
+function roleBadge(role) {
+    const meta = ROLE_META[role] || { label: role || '—', cls: 'bg-slate-500/10 text-slate-600 border-slate-500/20 dark:text-slate-300' };
+    return el('span', { className: `ss-role-badge ${meta.cls}`, text: meta.label });
+}
+
+function emptyState(iconCls, message) {
+    return el('div', { className: 'ss-empty-state !py-6 text-xs gap-2' }, [icon(`${iconCls} text-base opacity-60`), el('span', { text: message })]);
+}
+
+// --- SERVICES (Firestore) ---
 
 async function saveService(serviceData) {
     try {
-        const servicesRef = collection(db, 'artifacts', db.app.options.appId, 'public', 'data', 'services');
-        await addDoc(servicesRef, {
-            ...serviceData,
-            createdAt: serverTimestamp()
-        });
+        await addDoc(servicesCollection(), { ...serviceData, createdAt: serverTimestamp() });
         showNotification('Serviço adicionado com sucesso!');
     } catch (error) {
-        console.error("Erro ao salvar serviço:", error);
+        console.error('Erro ao salvar serviço:', error);
         showNotification('Erro ao salvar serviço.', 'error');
     }
 }
 
 async function loadServices() {
-    const services = [];
     try {
-        const servicesRef = collection(db, 'artifacts', db.app.options.appId, 'public', 'data', 'services');
-        const q = query(servicesRef, orderBy('createdAt', 'desc'));
-        const querySnapshot = await getDocs(q);
-        querySnapshot.forEach((doc) => {
-            services.push({ id: doc.id, ...doc.data() });
-        });
+        const snapshot = await getDocs(query(servicesCollection(), orderBy('createdAt', 'desc')));
+        return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
     } catch (error) {
-        console.error("Erro ao carregar serviços:", error);
+        console.error('Erro ao carregar serviços:', error);
+        return [];
     }
-    return services;
 }
 
 async function deleteService(serviceId) {
     try {
-        const serviceRef = doc(db, 'artifacts', db.app.options.appId, 'public', 'data', 'services', serviceId);
-        await deleteDoc(serviceRef);
+        await deleteDoc(doc(servicesCollection(), serviceId));
         showNotification('Serviço excluído com sucesso!');
     } catch (error) {
-        console.error("Erro ao excluir serviço:", error);
+        console.error('Erro ao excluir serviço:', error);
         showNotification('Erro ao excluir serviço.', 'error');
     }
 }
 
+// --- WHITELABEL (Firestore) ---
 
 async function saveWhitelabelSettings(settings) {
     try {
-        const settingsRef = doc(db, 'settings', 'whitelabel');
-        await setDoc(settingsRef, settings, { merge: true });
+        await setDoc(doc(db, 'settings', 'whitelabel'), settings, { merge: true });
         showNotification('Configurações salvas com sucesso!');
     } catch (error) {
-        console.error("Erro ao salvar configurações:", error);
+        console.error('Erro ao salvar configurações:', error);
         showNotification('Erro ao salvar configurações.', 'error');
     }
 }
 
 async function loadWhitelabelSettings() {
     try {
-        const settingsRef = doc(db, 'settings', 'whitelabel');
-        const docSnap = await getDoc(settingsRef);
-        if (docSnap.exists()) {
-            return docSnap.data();
-        } else {
-            console.log("Nenhum documento de configuração encontrado!");
-            return {};
-        }
+        const snap = await getDoc(doc(db, 'settings', 'whitelabel'));
+        return snap.exists() ? snap.data() : {};
     } catch (error) {
-        console.error("Erro ao carregar configurações:", error);
+        console.error('Erro ao carregar configurações:', error);
         return {};
     }
 }
 
+// --- PAGE ---
 
 function setupAdminPage() {
-    const userRole = sessionStorage.getItem('userRole');
-    if (userRole !== 'admin') {
+    if (sessionStorage.getItem('userRole') !== 'admin') {
         window.location.href = 'index.html';
         return;
     }
 
-    const userTableBody = document.getElementById('user-table-body');
-    const userForm = document.getElementById('user-form');
-    const formTitle = document.getElementById('form-title');
-    const nameInput = document.getElementById('name');
-    const emailInput = document.getElementById('email');
-    const passwordInput = document.getElementById('password');
-    const roleInput = document.getElementById('role');
-    const hiddenEmailInput = document.getElementById('user-email-hidden');
-    const cancelEditBtn = document.getElementById('cancel-edit');
-    const csSection = document.getElementById('cs-client-association-section');
-    const producaoSubrolesSection = document.getElementById('producao-subroles-section');
-    const clientSearchInput = document.getElementById('client-search-input');
-    const clientSearchResults = document.getElementById('client-search-results');
-    const associatedClientsList = document.getElementById('associated-clients-list');
+    const $ = (id) => document.getElementById(id);
 
+    // Users
+    const userTableBody = $('user-table-body');
+    const usersSearch = $('users-search');
+    const usersRoleFilter = $('users-role-filter');
+    const usersVisibleCount = $('users-visible-count');
+    const userFormCard = $('user-form-card');
+    const userForm = $('user-form');
+    const formTitle = $('form-title');
+    const formSubtitle = $('form-subtitle');
+    const formIcon = $('form-icon');
+    const saveUserBtn = $('save-user-btn');
+    const saveUserLabel = $('save-user-label');
+    const nameInput = $('name');
+    const emailInput = $('email');
+    const passwordInput = $('password');
+    const togglePasswordBtn = $('toggle-password');
+    const roleInput = $('role');
+    const hiddenEmailInput = $('user-email-hidden');
+    const cancelEditBtn = $('cancel-edit');
+    const newUserBtn = $('new-user-btn');
+    const csSection = $('cs-client-association-section');
+    const producaoSubrolesSection = $('producao-subroles-section');
+    const clientSearchInput = $('client-search-input');
+    const clientSearchResults = $('client-search-results');
+    const associatedClientsList = $('associated-clients-list');
+
+    // Services
+    const serviceForm = $('service-form');
+    const serviceNameInput = $('service-name');
+    const serviceAreaInput = $('service-area');
+    const serviceLists = {
+        site: { list: $('services-list-site'), count: $('count-site') },
+        gestaodetrafego: { list: $('services-list-gestao'), count: $('count-gestao') },
+        design: { list: $('services-list-design'), count: $('count-design') },
+    };
+
+    // Whitelabel
+    const whitelabelForm = $('whitelabel-form');
+    const headerLogoInput = $('header-logo');
+    const sidebarLogoInput = $('sidebar-logo');
+    const primaryColorInput = $('primary-color');
+    const primaryColorValue = $('primary-color-value');
+    const previewHeaderLogo = $('preview-header-logo');
+    const previewSidebarLogo = $('preview-sidebar-logo');
+    const previewPrimaryBtn = $('preview-primary-btn');
+    const DEFAULT_LOGO = previewHeaderLogo.src;
+
+    let allUsers = [];
     let allProspects = [];
     let associatedClientIds = new Set();
 
-    // Whitelabel form elements
-    const whitelabelForm = document.getElementById('whitelabel-form');
-    const headerLogoInput = document.getElementById('header-logo');
-    const sidebarLogoInput = document.getElementById('sidebar-logo');
-    const primaryColorInput = document.getElementById('primary-color');
+    const subroleCheckboxes = () => producaoSubrolesSection.querySelectorAll('input[type="checkbox"]');
 
-    // Service Management elements
-    const serviceForm = document.getElementById('service-form');
-    const serviceNameInput = document.getElementById('service-name');
-    const serviceAreaInput = document.getElementById('service-area');
-    const servicesListSite = document.getElementById('services-list-site');
-    const servicesListGestao = document.getElementById('services-list-gestao');
-    const servicesListDesign = document.getElementById('services-list-design');
+    // ---------- USERS ----------
 
+    function updateUserKpis() {
+        $('kpi-users').textContent = String(allUsers.length);
+        $('kpi-admins').textContent = String(allUsers.filter((u) => u.role === 'admin').length);
+        $('kpi-roles').textContent = String(new Set(allUsers.map((u) => u.role).filter(Boolean)).size);
+        $('tab-count-usuarios').textContent = String(allUsers.length);
+    }
 
-    async function fetchAllProspects() {
-        if (allProspects.length > 0) return;
+    async function loadUsers() {
         try {
-            const prospectsRef = collection(db, 'artifacts', db.app.options.appId, 'public', 'data', 'prospects');
-            const snapshot = await getDocs(prospectsRef);
-            allProspects = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            allUsers = (await getAllUsers()) || [];
+            allUsers.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'pt-BR', { sensitivity: 'base' }));
         } catch (error) {
-            console.error("Erro ao buscar prospects:", error);
+            console.error('Erro ao carregar usuários:', error);
+            allUsers = [];
+            showNotification('Erro ao carregar usuários.', 'error');
         }
+        updateUserKpis();
+        renderUsers();
     }
 
-    async function populateWhitelabelForm() {
-        const settings = await loadWhitelabelSettings();
-        if (settings.headerLogoUrl) {
-            headerLogoInput.value = settings.headerLogoUrl;
-        }
-        if (settings.sidebarLogoUrl) {
-            sidebarLogoInput.value = settings.sidebarLogoUrl;
-        }
-        if (settings.primaryColor) {
-            primaryColorInput.value = settings.primaryColor;
-        }
-    }
+    function renderUsers() {
+        const term = usersSearch.value.trim().toLowerCase();
+        const role = usersRoleFilter.value;
+        const editingEmail = hiddenEmailInput.value;
 
-    function handleWhitelabelFormSubmit(e) {
-        e.preventDefault();
-        const settings = {
-            headerLogoUrl: headerLogoInput.value,
-            sidebarLogoUrl: sidebarLogoInput.value,
-            primaryColor: primaryColorInput.value,
-        };
-        saveWhitelabelSettings(settings);
-    }
+        const visible = allUsers.filter((u) =>
+            (!role || u.role === role) &&
+            (!term || (u.name || '').toLowerCase().includes(term) || (u.email || '').toLowerCase().includes(term))
+        );
 
-    async function renderUsers() {
+        usersVisibleCount.textContent = visible.length === allUsers.length
+            ? `${allUsers.length} ${allUsers.length === 1 ? 'membro' : 'membros'} na equipe`
+            : `${visible.length} de ${allUsers.length} membros`;
+
         userTableBody.replaceChildren();
-        const users = await getAllUsers();
-        users.forEach(user => {
-            const row = document.createElement('tr');
-            row.className = 'hover:bg-gray-50 dark:hover:bg-gray-700';
-            row.innerHTML = `
-                <td class="py-2 px-4">${user.name}</td>
-                <td class="py-2 px-4">${user.email}</td>
-                <td class="py-2 px-4">${user.role}</td>
-                <td class="py-2 px-4">
-                    <button class="text-primary hover:text-primary-dark mr-2 edit-btn" data-email="${user.email}">
-                        <i class="fas fa-edit"></i>
-                    </button>
-                    <button class="text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-500 delete-btn" data-email="${user.email}">
-                        <i class="fas fa-trash"></i>
-                    </button>
-                </td>
-            `;
-            userTableBody.appendChild(row);
+
+        if (!visible.length) {
+            const td = el('td', { attrs: { colspan: '3' } }, [emptyState('fas fa-user-slash', allUsers.length ? 'Nenhum usuário encontrado com esses filtros.' : 'Nenhum usuário cadastrado.')]);
+            userTableBody.append(el('tr', {}, [td]));
+            return;
+        }
+
+        visible.forEach((user) => {
+            const avatar = el('span', { className: 'ss-avatar', text: initials(user.name), attrs: { 'aria-hidden': 'true' } });
+            avatar.style.background = avatarGradient(user.email || user.name);
+
+            const identity = el('div', { className: 'flex items-center gap-3 min-w-0' }, [
+                avatar,
+                el('div', { className: 'min-w-0' }, [
+                    el('div', { className: 'font-semibold text-slate-900 dark:text-white truncate', text: user.name || '—' }),
+                    el('div', { className: 'text-xs text-slate-500 dark:text-slate-400 truncate font-normal', text: user.email }),
+                ]),
+            ]);
+
+            const roleCell = el('div', { className: 'flex flex-wrap items-center gap-1.5' }, [roleBadge(user.role)]);
+            if (user.role === 'producao' && Array.isArray(user.subRoles)) {
+                user.subRoles.forEach((s) => roleCell.append(el('span', { className: 'text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400', text: s })));
+            }
+            if (user.role === 'cs' && Array.isArray(user.associatedClients) && user.associatedClients.length) {
+                roleCell.append(el('span', { className: 'text-[11px] text-slate-500 dark:text-slate-400 tabular-nums', text: `${user.associatedClients.length} cliente(s)` }));
+            }
+
+            const editBtn = el('button', { className: 'ss-action-btn edit-btn', attrs: { type: 'button', 'data-email': user.email, 'aria-label': `Editar ${user.name || user.email}`, title: 'Editar' } }, [icon('fas fa-pen text-xs')]);
+            const deleteBtn = el('button', { className: 'ss-action-btn is-danger delete-btn', attrs: { type: 'button', 'data-email': user.email, 'aria-label': `Excluir ${user.name || user.email}`, title: 'Excluir' } }, [icon('fas fa-trash text-xs')]);
+
+            const tr = el('tr', {}, [
+                el('th', { attrs: { scope: 'row' } }, [identity]),
+                el('td', { attrs: { 'data-label': 'Função' } }, [roleCell]),
+                el('td', { className: 'text-right', attrs: { 'data-label': 'Ações' } }, [el('div', { className: 'inline-flex gap-1' }, [editBtn, deleteBtn])]),
+            ]);
+            if (editingEmail && editingEmail === user.email) tr.classList.add('bg-blue-500/5');
+            userTableBody.append(tr);
         });
+    }
+
+    function syncRoleSections() {
+        const role = roleInput.value;
+        csSection.classList.toggle('hidden', role !== 'cs');
+        producaoSubrolesSection.classList.toggle('hidden', role !== 'producao');
+        if (role === 'cs') fetchAllProspects();
+    }
+
+    function setFormMode(mode, user) {
+        const editing = mode === 'edit';
+        userFormCard.classList.toggle('is-editing', editing);
+        formTitle.textContent = editing ? 'Editar Usuário' : 'Adicionar Novo Usuário';
+        formSubtitle.textContent = editing ? user.email : 'Crie um acesso para um novo membro da equipe.';
+        formIcon.replaceChildren(icon(`fas ${editing ? 'fa-user-pen' : 'fa-user-plus'} text-sm`));
+        saveUserLabel.textContent = editing ? 'Salvar Alterações' : 'Criar Usuário';
+        cancelEditBtn.classList.toggle('hidden', !editing);
+        passwordInput.required = !editing;
+        passwordInput.placeholder = editing ? 'Deixe em branco para não alterar' : 'Mínimo 6 caracteres';
+    }
+
+    function resetForm() {
+        userForm.reset();
+        hiddenEmailInput.value = '';
+        emailInput.disabled = false;
+        subroleCheckboxes().forEach((c) => { c.checked = false; });
+        associatedClientIds.clear();
+        renderAssociatedClients();
+        clientSearchResults.replaceChildren();
+        userForm.querySelectorAll('.user-invalid-fallback').forEach((n) => n.classList.remove('user-invalid-fallback'));
+        setFormMode('create');
+        syncRoleSections();
+        renderUsers();
+    }
+
+    function startEdit(user) {
+        resetForm();
+        hiddenEmailInput.value = user.email;
+        nameInput.value = user.name || '';
+        emailInput.value = user.email;
+        emailInput.disabled = true;
+        roleInput.value = user.role;
+        setFormMode('edit', user);
+        syncRoleSections();
+
+        if (user.role === 'producao' && Array.isArray(user.subRoles)) {
+            user.subRoles.forEach((s) => { const c = $(`subrole-${s}`); if (c) c.checked = true; });
+        }
+        if (user.role === 'cs' && Array.isArray(user.associatedClients)) {
+            associatedClientIds = new Set(user.associatedClients);
+            fetchAllProspects().then(renderAssociatedClients);
+        }
+
+        renderUsers();
+        userFormCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        nameInput.focus({ preventScroll: true });
     }
 
     async function handleFormSubmit(e) {
         e.preventDefault();
-        const name = nameInput.value;
-        const email = emailInput.value;
-        const password = passwordInput.value;
-        const role = roleInput.value;
-        const originalEmail = hiddenEmailInput.value;
+        const isEditing = Boolean(hiddenEmailInput.value);
 
-        const data = { name, email, role };
-        if (password) data.password = password;
+        // Password is optional when editing, but must still meet minlength if provided.
+        if (isEditing && !passwordInput.value) passwordInput.setCustomValidity('');
+        if (!userForm.checkValidity()) {
+            userForm.querySelectorAll('input:invalid').forEach((n) => n.classList.add('user-invalid-fallback'));
+            userForm.querySelector('input:invalid')?.focus();
+            return;
+        }
 
-        if (role === 'cs') {
+        const data = { name: nameInput.value.trim(), email: emailInput.value.trim(), role: roleInput.value };
+        if (passwordInput.value) data.password = passwordInput.value;
+        if (data.role === 'cs') {
             data.associatedClients = Array.from(associatedClientIds);
-        } else if (role === 'producao') {
-            const subRoles = [];
-            document.querySelectorAll('#producao-subroles-section input[type="checkbox"]:checked').forEach(checkbox => {
-                subRoles.push(checkbox.value);
-            });
-            data.subRoles = subRoles;
+        } else if (data.role === 'producao') {
+            data.subRoles = Array.from(subroleCheckboxes()).filter((c) => c.checked).map((c) => c.value);
         }
 
-        if (originalEmail) {
-            // Editing user
-            await updateUser(originalEmail, data);
-        } else {
-            // Adding new user
-            await addUser(data);
+        saveUserBtn.disabled = true;
+        saveUserBtn.setAttribute('aria-busy', 'true');
+        try {
+            if (isEditing) await updateUser(hiddenEmailInput.value, data);
+            else await addUser(data);
+            resetForm();
+            await loadUsers();
+        } catch (error) {
+            console.error('Erro ao salvar usuário:', error);
+            showNotification('Erro ao salvar usuário.', 'error');
+        } finally {
+            saveUserBtn.disabled = false;
+            saveUserBtn.removeAttribute('aria-busy');
         }
-
-        resetForm();
-        renderUsers();
     }
 
-    function resetForm() {
-        formTitle.textContent = 'Adicionar Novo Usuário';
-        userForm.reset();
-        hiddenEmailInput.value = '';
-        emailInput.disabled = false;
-        cancelEditBtn.classList.add('hidden');
-        csSection.classList.add('hidden');
-        producaoSubrolesSection.classList.add('hidden');
-        document.querySelectorAll('#producao-subroles-section input[type="checkbox"]').forEach(checkbox => checkbox.checked = false);
-        associatedClientsList.replaceChildren();
-        associatedClientIds.clear();
-    }
+    userForm.addEventListener('input', (e) => e.target.classList?.remove('user-invalid-fallback'));
 
-    userTableBody.addEventListener('click', async function(e) {
-        if (e.target.closest('.edit-btn')) {
-            const email = e.target.closest('.edit-btn').dataset.email;
-            const users = await getAllUsers();
-            const user = users.find(u => u.email === email);
-            if (user) {
-                formTitle.textContent = 'Editar Usuário';
-                nameInput.value = user.name;
-                emailInput.value = user.email;
-                emailInput.disabled = true;
-                roleInput.value = user.role;
-                hiddenEmailInput.value = user.email;
-                passwordInput.placeholder = "Deixe em branco para não alterar";
-                cancelEditBtn.classList.remove('hidden');
-                
-                roleInput.dispatchEvent(new Event('change')); // Trigger change to show/hide sections
-                
-                // Clear and populate sub-roles checkboxes
-                document.querySelectorAll('#producao-subroles-section input[type="checkbox"]').forEach(checkbox => checkbox.checked = false);
-                if (user.role === 'producao' && Array.isArray(user.subRoles)) {
-                    user.subRoles.forEach(subRole => {
-                        const checkbox = document.getElementById(`subrole-${subRole}`);
-                        if (checkbox) checkbox.checked = true;
-                    });
-                }
+    userTableBody.addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('.edit-btn');
+        const deleteBtn = e.target.closest('.delete-btn');
 
-                if (user.role === 'cs' && user.associatedClients) {
-                    associatedClientIds = new Set(user.associatedClients);
-                    renderAssociatedClients();
-                }
-            }
+        if (editBtn) {
+            const user = allUsers.find((u) => u.email === editBtn.dataset.email);
+            if (user) startEdit(user);
         }
 
-        if (e.target.closest('.delete-btn')) {
-            const email = e.target.closest('.delete-btn').dataset.email;
+        if (deleteBtn) {
+            const email = deleteBtn.dataset.email;
             if (await showConfirmationModal(`Tem certeza que deseja excluir o usuário ${email}?`, 'Excluir')) {
                 await deleteUser(email);
-                renderUsers();
+                if (hiddenEmailInput.value === email) resetForm();
+                await loadUsers();
             }
         }
+    });
+
+    togglePasswordBtn.addEventListener('click', () => {
+        const show = passwordInput.type === 'password';
+        passwordInput.type = show ? 'text' : 'password';
+        togglePasswordBtn.setAttribute('aria-pressed', String(show));
+        togglePasswordBtn.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+        togglePasswordBtn.replaceChildren(icon(`fas ${show ? 'fa-eye-slash' : 'fa-eye'} text-xs`));
+    });
+
+    newUserBtn.addEventListener('click', () => {
+        selectTab($('tab-usuarios'));
+        resetForm();
+        userFormCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        nameInput.focus({ preventScroll: true });
     });
 
     cancelEditBtn.addEventListener('click', resetForm);
     userForm.addEventListener('submit', handleFormSubmit);
-    whitelabelForm.addEventListener('submit', handleWhitelabelFormSubmit);
+    roleInput.addEventListener('change', syncRoleSections);
+    usersSearch.addEventListener('input', renderUsers);
+    usersRoleFilter.addEventListener('change', renderUsers);
 
-    roleInput.addEventListener('change', () => {
-        // Handle CS section
-        if (roleInput.value === 'cs') {
-            csSection.classList.remove('hidden');
-            fetchAllProspects();
-        } else {
-            csSection.classList.add('hidden');
+    // ---------- CS CLIENT ASSOCIATION ----------
+
+    async function fetchAllProspects() {
+        if (allProspects.length) return;
+        try {
+            const snapshot = await getDocs(collection(db, 'artifacts', db.app.options.appId, 'public', 'data', 'prospects'));
+            allProspects = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        } catch (error) {
+            console.error('Erro ao buscar prospects:', error);
+        }
+    }
+
+    function addClient(prospect) {
+        associatedClientIds.add(prospect.id);
+        renderAssociatedClients();
+        clientSearchInput.value = '';
+        clientSearchResults.replaceChildren();
+        clientSearchInput.focus();
+    }
+
+    clientSearchInput.addEventListener('input', () => {
+        const term = clientSearchInput.value.trim().toLowerCase();
+        clientSearchResults.replaceChildren();
+        if (term.length < 2) return;
+
+        const results = allProspects
+            .filter((p) => (p.empresa || '').toLowerCase().includes(term) && !associatedClientIds.has(p.id))
+            .slice(0, 6);
+
+        if (!results.length) {
+            clientSearchResults.append(el('li', { className: 'px-3.5 py-2.5 text-xs text-slate-500 dark:text-slate-400', text: 'Nenhum cliente encontrado.' }));
+            return;
         }
 
-        // Handle Producao sub-roles section
-        if (roleInput.value === 'producao') {
-            producaoSubrolesSection.classList.remove('hidden');
-        } else {
-            producaoSubrolesSection.classList.add('hidden');
+        results.forEach((prospect) => {
+            const btn = el('button', {
+                className: 'w-full text-left px-3.5 py-2.5 text-sm hover:bg-slate-100 dark:hover:bg-white/10 focus-visible:bg-slate-100 dark:focus-visible:bg-white/10 outline-none flex items-center gap-2',
+                attrs: { type: 'button', role: 'option' },
+            }, [icon('fas fa-plus text-[10px] text-slate-400'), el('span', { text: prospect.empresa })]);
+            btn.addEventListener('click', () => addClient(prospect));
+            clientSearchResults.append(el('li', {}, [btn]));
+        });
+    });
+
+    clientSearchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            clientSearchResults.querySelector('button')?.click();
+        } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            clientSearchResults.querySelector('button')?.focus();
         }
     });
 
-    clientSearchInput.addEventListener('keyup', () => {
-        const searchTerm = clientSearchInput.value.toLowerCase();
-        if (searchTerm.length < 2) {
-            clientSearchResults.replaceChildren();
-            return;
-        }
-        const results = allProspects.filter(p => p.empresa.toLowerCase().includes(searchTerm) && !associatedClientIds.has(p.id));
-        
-        clientSearchResults.replaceChildren();
-        results.slice(0, 5).forEach(prospect => {
-            const div = document.createElement('div');
-            div.className = 'p-2 hover:bg-gray-100 dark:hover:bg-gray-600 cursor-pointer';
-            div.textContent = prospect.empresa;
-            div.onclick = () => {
-                associatedClientIds.add(prospect.id);
-                renderAssociatedClients();
-                clientSearchInput.value = '';
-                clientSearchResults.replaceChildren();
-            };
-            clientSearchResults.appendChild(div);
-        });
+    clientSearchResults.addEventListener('keydown', (e) => {
+        const buttons = Array.from(clientSearchResults.querySelectorAll('button'));
+        const i = buttons.indexOf(document.activeElement);
+        if (i === -1) return;
+        if (e.key === 'ArrowDown') { e.preventDefault(); buttons[Math.min(i + 1, buttons.length - 1)].focus(); }
+        if (e.key === 'ArrowUp') { e.preventDefault(); (i === 0 ? clientSearchInput : buttons[i - 1]).focus(); }
+        if (e.key === 'Escape') { clientSearchResults.replaceChildren(); clientSearchInput.focus(); }
     });
 
     function renderAssociatedClients() {
         associatedClientsList.replaceChildren();
-        associatedClientIds.forEach(id => {
-            const prospect = allProspects.find(p => p.id === id);
-            if (prospect) {
-                const div = document.createElement('div');
-                div.className = 'flex justify-between items-center bg-gray-100 dark:bg-gray-600 p-2 rounded';
-                div.innerHTML = `<span>${prospect.empresa}</span><button type="button" class="text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-500">&times;</button>`;
-                div.querySelector('button').onclick = () => {
-                    associatedClientIds.delete(id);
-                    renderAssociatedClients();
-                };
-                associatedClientsList.appendChild(div);
-            }
+        associatedClientIds.forEach((id) => {
+            const prospect = allProspects.find((p) => p.id === id);
+            const name = prospect?.empresa || 'Cliente';
+            const removeBtn = el('button', {
+                className: 'w-5 h-5 rounded-full inline-flex items-center justify-center hover:bg-red-500/15 hover:text-red-600 dark:hover:text-red-400',
+                attrs: { type: 'button', 'aria-label': `Remover ${name}` },
+            }, [icon('fas fa-xmark text-[10px]')]);
+            removeBtn.addEventListener('click', () => {
+                associatedClientIds.delete(id);
+                renderAssociatedClients();
+            });
+            associatedClientsList.append(el('li', {
+                className: 'inline-flex items-center gap-1.5 ps-3 pe-1 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-800 dark:text-amber-200 border border-amber-500/20',
+            }, [el('span', { text: name }), removeBtn]));
         });
     }
 
-    // Service Management Logic
-    function setupServiceManagement() {
-        serviceForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const serviceData = {
-                name: serviceNameInput.value,
-                area: serviceAreaInput.value
-            };
-            await saveService(serviceData);
-            serviceForm.reset();
-            renderServices();
-        });
-
-        const handleDeleteClick = async (e) => {
-            if (e.target.classList.contains('delete-service-btn')) {
-                const serviceId = e.target.dataset.id;
-                if (await showConfirmationModal('Tem certeza que deseja excluir este serviço?', 'Excluir')) {
-                    await deleteService(serviceId);
-                    renderServices();
-                }
-            }
-        };
-
-        servicesListSite.addEventListener('click', handleDeleteClick);
-        servicesListGestao.addEventListener('click', handleDeleteClick);
-        servicesListDesign.addEventListener('click', handleDeleteClick);
-    }
+    // ---------- SERVICES ----------
 
     async function renderServices() {
-        servicesListSite.replaceChildren();
-        servicesListGestao.replaceChildren();
-        servicesListDesign.replaceChildren();
-
         const services = await loadServices();
-        
-        services.forEach(service => {
-            const li = document.createElement('li');
-            li.className = 'flex justify-between items-center bg-gray-50 dark:bg-gray-700 p-2 rounded';
-            li.innerHTML = `
-                <span class="text-gray-800 dark:text-gray-300">${service.name}</span>
-                <button class="text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-500 delete-service-btn" data-id="${service.id}">&times;</button>
-            `;
+        Object.values(serviceLists).forEach(({ list }) => list.replaceChildren());
 
-            const normalizedArea = (service.area || '').replace(/\s+/g, '').toLowerCase();
+        const counts = { site: 0, gestaodetrafego: 0, design: 0 };
+        services.forEach((service) => {
+            const key = (service.area || '').replace(/\s+/g, '').toLowerCase();
+            const target = serviceLists[key];
+            if (!target) return;
+            counts[key] += 1;
 
-            if (normalizedArea === 'site') {
-                servicesListSite.appendChild(li);
-            } else if (normalizedArea === 'gestaodetrafego') {
-                servicesListGestao.appendChild(li);
-            } else if (normalizedArea === 'design') {
-                servicesListDesign.appendChild(li);
+            const del = el('button', {
+                className: 'ss-action-btn is-danger delete-service-btn !w-7 !h-7',
+                attrs: { type: 'button', 'data-id': service.id, 'aria-label': `Excluir serviço ${service.name}`, title: 'Excluir' },
+            }, [icon('fas fa-trash text-[11px]')]);
+
+            target.list.append(el('li', { className: 'ss-service-item text-slate-800 dark:text-slate-200' }, [
+                el('span', { className: 'truncate', text: service.name }),
+                del,
+            ]));
+        });
+
+        Object.entries(serviceLists).forEach(([key, { list, count }]) => {
+            count.textContent = String(counts[key]);
+            if (!counts[key]) list.append(el('li', {}, [emptyState('fas fa-inbox', 'Nenhum serviço nesta área.')]));
+        });
+        $('kpi-services').textContent = String(services.length);
+    }
+
+    serviceForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = serviceNameInput.value.trim();
+        if (!name) return;
+        const submitBtn = serviceForm.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        await saveService({ name, area: serviceAreaInput.value });
+        serviceForm.reset();
+        submitBtn.disabled = false;
+        serviceNameInput.focus();
+        renderServices();
+    });
+
+    Object.values(serviceLists).forEach(({ list }) => {
+        list.addEventListener('click', async (e) => {
+            const btn = e.target.closest('.delete-service-btn');
+            if (!btn) return;
+            if (await showConfirmationModal('Tem certeza que deseja excluir este serviço?', 'Excluir')) {
+                await deleteService(btn.dataset.id);
+                renderServices();
             }
+        });
+    });
+
+    // ---------- WHITELABEL ----------
+
+    function updatePreview() {
+        previewHeaderLogo.src = headerLogoInput.value || DEFAULT_LOGO;
+        previewSidebarLogo.src = sidebarLogoInput.value || DEFAULT_LOGO;
+        previewPrimaryBtn.style.background = primaryColorInput.value;
+        primaryColorValue.textContent = primaryColorInput.value.toUpperCase();
+    }
+
+    [previewHeaderLogo, previewSidebarLogo].forEach((img) => {
+        img.addEventListener('error', () => { if (img.src !== DEFAULT_LOGO) img.src = DEFAULT_LOGO; });
+    });
+
+    async function populateWhitelabelForm() {
+        const settings = await loadWhitelabelSettings();
+        if (settings.headerLogoUrl) headerLogoInput.value = settings.headerLogoUrl;
+        if (settings.sidebarLogoUrl) sidebarLogoInput.value = settings.sidebarLogoUrl;
+        if (settings.primaryColor) primaryColorInput.value = settings.primaryColor;
+        updatePreview();
+    }
+
+    [headerLogoInput, sidebarLogoInput, primaryColorInput].forEach((i) => i.addEventListener('input', updatePreview));
+
+    whitelabelForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        saveWhitelabelSettings({
+            headerLogoUrl: headerLogoInput.value,
+            sidebarLogoUrl: sidebarLogoInput.value,
+            primaryColor: primaryColorInput.value,
+        });
+    });
+
+    // ---------- TABS (roving tabindex + hidden="until-found") ----------
+
+    const tabPairs = [
+        ['tab-usuarios', 'section-usuarios'],
+        ['tab-servicos', 'section-servicos'],
+        ['tab-whitelabel', 'section-whitelabel'],
+    ].map(([t, p]) => ({ tab: $(t), panel: $(p) }));
+
+    function selectTab(targetTab, { moveFocus = false } = {}) {
+        tabPairs.forEach(({ tab, panel }) => {
+            const selected = tab === targetTab;
+            tab.setAttribute('aria-selected', String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            panel.hidden = selected ? false : 'until-found';
+            if (selected && moveFocus) tab.focus();
         });
     }
 
+    tabPairs.forEach(({ tab, panel }) => {
+        tab.addEventListener('click', () => selectTab(tab));
+        panel.addEventListener('beforematch', () => selectTab(tab));
+    });
 
-    renderUsers();
-    populateWhitelabelForm();
+    $('admin-tabs').addEventListener('keydown', (e) => {
+        const tabs = tabPairs.map((p) => p.tab);
+        const i = tabs.indexOf(document.activeElement);
+        if (i === -1) return;
+        const next = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+        if (next !== undefined) {
+            e.preventDefault();
+            selectTab(tabs[next], { moveFocus: true });
+        }
+    });
+
+    // ---------- INIT ----------
+
+    setFormMode('create');
+    syncRoleSections();
+    loadUsers();
     renderServices();
-    setupServiceManagement();
+    populateWhitelabelForm();
     setupUIListeners();
-
 }
 
 loadComponents(() => {

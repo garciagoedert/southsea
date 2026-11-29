@@ -3,56 +3,324 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>South Sea - Produto</title>
+    <meta name="color-scheme" content="light dark">
+    <script>
+        (function () {
+            var stored = null;
+            try { stored = localStorage.getItem('color-scheme'); } catch (_) {}
+            var meta = document.querySelector('meta[name="color-scheme"]');
+            if (stored === 'dark' || stored === 'light') {
+                if (meta) meta.content = stored;
+            }
+            var isDark = stored === 'dark' || (!stored && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.classList.toggle('dark', isDark);
+            document.documentElement.classList.toggle('light', !isDark);
+        })();
+    </script>
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Checkout — South Sea Store</title>
     <link rel="icon" href="https://www.southsea.com.br/newimag/Ellipse%209.svg">
+
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>body { font-family: 'Inter', sans-serif; }</style>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        };
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="intranet/css/main.css?v=2">
+
+    <style>
+        .checkout-showcase {
+            background-color: #0b0f19;
+            background-image:
+                radial-gradient(48rem 28rem at 15% 10%, rgb(37 99 235 / 0.22), transparent 60%),
+                radial-gradient(36rem 24rem at 90% 90%, rgb(16 185 129 / 0.14), transparent 60%),
+                linear-gradient(rgb(255 255 255 / 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgb(255 255 255 / 0.03) 1px, transparent 1px);
+            background-size: auto, auto, 48px 48px, 48px 48px;
+        }
+        .checkout-form-surface {
+            background-image:
+                radial-gradient(50rem 26rem at 85% 0%, rgb(37 99 235 / 0.07), transparent 60%);
+        }
+        .dark .checkout-form-surface {
+            background-image:
+                radial-gradient(50rem 26rem at 85% 0%, rgb(59 130 246 / 0.1), transparent 60%);
+        }
+
+        h1, h2 {
+            text-wrap: balance;
+        }
+        .pretty-text {
+            text-wrap: pretty;
+        }
+
+        /* Native Indeterminate <progress> Loading Spinner */
+        @property --arc-start {
+            syntax: "<angle>";
+            inherits: false;
+            initial-value: 0deg;
+        }
+        @property --arc-end {
+            syntax: "<angle>";
+            inherits: false;
+            initial-value: 0deg;
+        }
+        @property --progress-dash-animation {
+            syntax: "*";
+            inherits: false;
+            initial-value: , progress-dash 3s ease-in-out infinite;
+        }
+
+        progress.loading-spinner:indeterminate::-webkit-progress-bar {
+            display: none;
+            background: none;
+        }
+        progress.loading-spinner:indeterminate::-webkit-progress-value {
+            display: none;
+            background: none;
+        }
+        progress.loading-spinner:indeterminate::-moz-progress-bar {
+            display: none;
+            background: none;
+        }
+        progress.loading-spinner:indeterminate::slider-fill {
+            display: none;
+            background: none;
+        }
+
+        progress.loading-spinner:indeterminate {
+            --_from: calc(90deg + var(--arc-start, 0deg));
+            --_to: calc(90deg + var(--arc-end, 158deg));
+            --size: 40px;
+            --thickness: 3px;
+            --spinner-color: #2563eb;
+            --track-color: rgb(148 163 184 / 0.22);
+            --spinner-duration: 1.5s;
+            --_used-spinner-duration: var(--spinner-duration);
+
+            position: relative;
+            display: block;
+            margin-inline: auto;
+            width: var(--size);
+            height: var(--size);
+            border-radius: 50%;
+            appearance: none;
+            background: conic-gradient(
+                from var(--_from),
+                var(--spinner-color) calc(var(--_to) - var(--_from)),
+                transparent 0
+            ) var(--track-color);
+
+            @supports (background-clip: border-area) {
+                background-clip: border-area;
+                border: var(--thickness) solid transparent;
+                background-origin: border-box;
+            }
+
+            @supports not (background-clip: border-area) {
+                --clip-boundary: calc(100% - var(--thickness));
+                mask-image: radial-gradient(
+                    farthest-side,
+                    transparent var(--clip-boundary),
+                    black var(--clip-boundary)
+                );
+                border: 0;
+            }
+
+            @media (forced-colors: active) {
+                forced-color-adjust: none;
+                --spinner-color: CanvasText;
+                --track-color: Canvas;
+            }
+
+            animation:
+                progress-spin var(--_used-spinner-duration) linear infinite
+                var(--progress-dash-animation, );
+        }
+
+        @keyframes progress-spin {
+            to { rotate: 1turn; }
+        }
+
+        @keyframes progress-dash {
+            from { --arc-start: 0deg; --arc-end: 3deg; }
+            50% { --arc-start: 100deg; --arc-end: 358deg; }
+            to { --arc-start: 360deg; --arc-end: 363deg; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            progress.loading-spinner:indeterminate {
+                --_used-spinner-duration: 6s;
+                --progress-dash-animation: ;
+                --arc-end: 158deg;
+            }
+        }
+    </style>
 </head>
-<body class="bg-gray-50 flex items-center justify-center min-h-screen p-4">
-    <div id="loading" class="text-center text-gray-500">
-        <svg class="animate-spin h-8 w-8 mx-auto mb-4 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-        </svg>
-        <p>Carregando informações do produto...</p>
-    </div>
+<body class="min-h-screen">
 
-    <div id="error-container" class="hidden text-center text-red-500 max-w-md w-full bg-white p-8 rounded-2xl shadow-lg border border-gray-100">
-        <h2 class="text-2xl font-bold mb-2">Erro</h2>
-        <p id="error-message">Produto não encontrado.</p>
-    </div>
+    <div class="min-h-screen grid grid-cols-1 lg:grid-cols-12">
+        <!-- Left Brand & Trust Showcase Panel (Desktop) -->
+        <aside class="checkout-showcase hidden lg:flex lg:col-span-5 xl:col-span-6 flex-col justify-between p-10 xl:p-14 text-white border-r border-white/10">
+            <div class="flex items-center gap-3.5">
+                <img src="https://www.southsea.com.br/newimag/Ellipse%209.svg" alt="South Sea" class="h-9 w-9">
+                <div class="flex flex-col leading-tight">
+                    <span class="text-xs font-black uppercase tracking-[0.18em] font-montserrat">South Sea</span>
+                    <span class="text-[11px] text-slate-400">Checkout Oficial</span>
+                </div>
+            </div>
 
-    <div id="product-card" class="hidden max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden transition-all duration-300 transform">
-        <!-- Banner Hero -->
-        <div class="h-32 bg-gradient-to-r from-blue-600 to-teal-500"></div>
-        
-        <div class="p-8 text-center -mt-16">
-            <!-- Pfp / Logo -->
-            <div class="inline-flex items-center justify-center bg-white p-2 rounded-full shadow-lg mb-6 w-24 h-24">
-                <img src="https://www.southsea.com.br/newimag/Ellipse%209.svg" alt="South Sea" class="h-16 w-16 object-contain">
+            <div class="max-w-lg space-y-8 my-auto py-12">
+                <div class="space-y-4">
+                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.18em] font-montserrat bg-white/10 text-emerald-300 border border-white/10">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                        Pagamento Seguro • South Sea Store
+                    </span>
+                    <h2 id="showcase-product-title" class="text-3xl xl:text-4xl font-black font-montserrat tracking-tight leading-[1.15]">
+                        Checkout Oficial South Sea
+                    </h2>
+                    <p id="showcase-product-desc" class="text-sm xl:text-base text-slate-400 leading-relaxed pretty-text">
+                        Revise os detalhes da sua contratação ao lado e conclua o pagamento em ambiente criptografado do Mercado Pago.
+                    </p>
+                </div>
+
+                <div class="grid gap-3">
+                    <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.08]">
+                        <span class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-300 flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-shield-alt text-sm" aria-hidden="true"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold font-montserrat uppercase tracking-wider text-white">Pagamento Protegido</div>
+                            <div class="text-xs text-slate-400">Transação processada diretamente pelo Mercado Pago</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.08]">
+                        <span class="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-300 flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-credit-card text-sm" aria-hidden="true"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold font-montserrat uppercase tracking-wider text-white">Pix, Cartão ou Boleto</div>
+                            <div class="text-xs text-slate-400">Confirmação rápida e opções flexíveis no checkout</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.08]">
+                        <span class="w-9 h-9 rounded-xl bg-slate-500/20 text-slate-200 flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-headset text-sm" aria-hidden="true"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold font-montserrat uppercase tracking-wider text-white">Suporte South Sea</div>
+                            <div class="text-xs text-slate-400">Acompanhamento dedicado da equipe após a aprovação</div>
+                        </div>
+                    </div>
+                </div>
             </div>
-            
-            <!-- Details -->
-            <h1 id="product-title" class="text-3xl font-extrabold text-gray-900 mb-3 tracking-tight">Nome do Produto</h1>
-            <p id="product-desc" class="text-gray-500 mb-8 leading-relaxed">Descrição do produto vai aqui.</p>
-            
-            <div class="bg-gray-50 rounded-2xl p-6 mb-8 border border-gray-100">
-                <p class="text-xs text-gray-400 uppercase tracking-widest font-bold mb-2">Valor Unitário</p>
-                <div id="product-price" class="text-4xl font-black text-green-500">R$ 0,00</div>
+
+            <div class="flex items-center justify-between text-xs text-slate-500 border-t border-white/10 pt-5">
+                <span>South Sea Agência Criativa</span>
+                <span class="inline-flex items-center gap-1.5">
+                    <i class="fas fa-lock text-[10px] text-emerald-400" aria-hidden="true"></i>
+                    Ambiente verificado SSL
+                </span>
             </div>
-            
-            <!-- Checkout button -->
-            <a id="checkout-btn" href="#" class="block w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-xl text-lg shadow-[0_8px_30px_rgb(37,99,235,0.2)] hover:shadow-[0_8px_30px_rgb(37,99,235,0.4)] transition-all duration-300 hover:-translate-y-1">
-                Comprar Agora
-            </a>
-            
-            <!-- Trust badge -->
-            <div class="mt-6 flex items-center justify-center space-x-2 text-xs text-gray-400 font-medium">
-                <svg class="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"></path></svg>
-                <span>Pagamento Seguro Mercado Pago</span>
+        </aside>
+
+        <!-- Right Checkout Panel -->
+        <main class="checkout-form-surface lg:col-span-7 xl:col-span-6 flex flex-col justify-between p-5 sm:p-8 lg:p-12 relative">
+            <div class="flex items-center justify-between lg:justify-end">
+                <div class="flex items-center gap-2.5 lg:hidden">
+                    <img src="https://www.southsea.com.br/newimag/Vector.svg" alt="South Sea" class="h-7 ss-logo">
+                </div>
+                <button type="button" id="checkout-theme-toggle" class="ss-icon-btn ss-theme-toggle" title="Alternar tema">
+                    <span class="theme-option-to-dark">
+                        <i class="fas fa-moon text-sm" aria-hidden="true"></i>
+                        <span class="sr-only">Ativar modo escuro</span>
+                    </span>
+                    <span class="theme-option-to-light">
+                        <i class="fas fa-sun text-sm text-amber-400" aria-hidden="true"></i>
+                        <span class="sr-only">Ativar modo claro</span>
+                    </span>
+                </button>
             </div>
-        </div>
+
+            <div class="w-full max-w-md mx-auto my-auto py-8">
+                <!-- Loading State -->
+                <div id="loading" class="premium-card !p-8 sm:!p-10 text-center space-y-4">
+                    <progress aria-label="Carregando informações do produto" class="loading-spinner"></progress>
+                    <div class="space-y-1">
+                        <p class="text-sm font-bold font-montserrat uppercase tracking-wider text-slate-900 dark:text-white">Preparando Checkout</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Carregando detalhes da oferta...</p>
+                    </div>
+                </div>
+
+                <!-- Error State -->
+                <div id="error-container" class="hidden premium-card !p-8 sm:!p-9 text-center space-y-5">
+                    <div class="w-12 h-12 rounded-2xl bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto">
+                        <i class="fas fa-exclamation-triangle text-lg" aria-hidden="true"></i>
+                    </div>
+                    <div class="space-y-2">
+                        <h1 class="text-xl font-black font-montserrat tracking-tight text-slate-900 dark:text-white">Produto indisponível</h1>
+                        <p id="error-message" class="text-sm text-slate-500 dark:text-slate-400 pretty-text">Produto não encontrado.</p>
+                    </div>
+                    <a href="https://www.southsea.com.br" class="btn-branded-white w-full py-3">
+                        <span>Ir para South Sea</span>
+                        <i class="fas fa-arrow-right text-[11px]" aria-hidden="true"></i>
+                    </a>
+                </div>
+
+                <!-- Product Checkout Card -->
+                <article id="product-card" class="hidden premium-card !p-7 sm:!p-9 space-y-6">
+                    <div class="space-y-2">
+                        <img src="https://www.southsea.com.br/newimag/Vector.svg" alt="South Sea" class="h-8 ss-logo hidden lg:block mb-5">
+                        <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400 font-montserrat block">Resumo do Pedido</span>
+                        <h1 id="product-title" class="text-2xl sm:text-3xl font-black font-montserrat tracking-tight text-slate-900 dark:text-white">Nome do Produto</h1>
+                        <p id="product-desc" class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed pretty-text"></p>
+                    </div>
+
+                    <!-- Investment Summary Box -->
+                    <div class="rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-white/10 bg-slate-50/90 dark:bg-white/[0.04] space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400 font-montserrat">Valor do Investimento</span>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Pagamento Único</span>
+                        </div>
+                        <div id="product-price" class="text-4xl font-black font-montserrat tabular-nums text-slate-900 dark:text-white">R$ 0,00</div>
+                        <div class="pt-3 border-t border-slate-200/80 dark:border-white/10 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                            <span>Processamento</span>
+                            <span class="font-semibold text-slate-700 dark:text-slate-200">Mercado Pago</span>
+                        </div>
+                    </div>
+
+                    <!-- Primary Checkout CTA -->
+                    <a id="checkout-btn" href="#" rel="noopener noreferrer" class="btn-branded-black w-full py-4 text-xs">
+                        <i class="fas fa-lock text-[11px]" aria-hidden="true"></i>
+                        <span>Finalizar Pagamento</span>
+                        <i class="fas fa-arrow-right text-[11px]" aria-hidden="true"></i>
+                    </a>
+
+                    <!-- Payment Methods & Trust Footer -->
+                    <div class="space-y-3 pt-1">
+                        <div class="flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                            <span class="px-2.5 py-1 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03]">Pix</span>
+                            <span class="px-2.5 py-1 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03]">Cartão de Crédito</span>
+                            <span class="px-2.5 py-1 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03]">Boleto</span>
+                        </div>
+                        <p class="flex items-center justify-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                            <i class="fas fa-shield-alt text-emerald-500 text-xs" aria-hidden="true"></i>
+                            <span>Ambiente criptografado via Mercado Pago</span>
+                        </p>
+                    </div>
+                </article>
+            </div>
+
+            <div class="text-center lg:text-right text-xs text-slate-500 dark:text-slate-400">
+                Pagamento processado com segurança • South Sea Store
+            </div>
+        </main>
     </div>
 
     <script type="module" src="public-product.js"></script>

@@ -18,189 +18,503 @@
         })();
     </script>
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <title>South Sea - Admin</title>
+    <title>Administração - South Sea Intranet</title>
     <link rel="icon" href="https://www.southsea.com.br/newimag/Ellipse%209.svg">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        // Configure Tailwind CSS for dark mode
         tailwind.config = {
             darkMode: 'class',
-        }
+        };
     </script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css?v=1">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="css/main.css?v=2">
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
+        .ss-label {
+            display: block;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.375rem;
+            font-family: 'Montserrat', sans-serif;
+            color: rgb(100 116 139);
+        }
+        .dark .ss-label { color: rgb(148 163 184); }
+
+        .ss-avatar {
+            inline-size: 2.25rem;
+            block-size: 2.25rem;
+            border-radius: 9999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 800;
+            font-family: 'Montserrat', sans-serif;
+            flex-shrink: 0;
+            color: #fff;
+            background: linear-gradient(135deg, #0f172a, #334155);
+        }
+
+        .ss-role-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            padding: 0.25rem 0.625rem;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            border: 1px solid transparent;
+        }
+        .ss-role-badge::before {
+            content: "";
+            inline-size: 0.375rem;
+            block-size: 0.375rem;
+            border-radius: 9999px;
+            background: currentColor;
+        }
+
+        .ss-check-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.875rem;
+            border-radius: 9999px;
+            border: 1px solid var(--ss-border);
+            background: var(--ss-surface);
+            font-size: 0.8125rem;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color .15s, border-color .15s, color .15s;
+        }
+        .ss-check-chip:has(input:checked) {
+            background: #0f172a;
+            border-color: #0f172a;
+            color: #fff;
+        }
+        .dark .ss-check-chip:has(input:checked) {
+            background: #fff;
+            border-color: #fff;
+            color: #0f172a;
+        }
+        .ss-check-chip input { accent-color: currentColor; }
+        .ss-check-chip:has(input:focus-visible) {
+            outline: 2px solid #3b82f6;
+            outline-offset: 2px;
+        }
+
+        .ss-action-btn {
+            inline-size: 2rem;
+            block-size: 2rem;
+            border-radius: 0.625rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: rgb(100 116 139);
+            transition: background-color .15s, color .15s;
+        }
+        .ss-action-btn:hover { background: rgb(15 23 42 / 0.06); color: rgb(15 23 42); }
+        .dark .ss-action-btn:hover { background: rgb(255 255 255 / 0.08); color: #fff; }
+        .ss-action-btn.is-danger:hover { background: rgb(239 68 68 / 0.1); color: rgb(220 38 38); }
+        .dark .ss-action-btn.is-danger:hover { color: rgb(248 113 113); }
+
+        #user-form-card.is-editing {
+            box-shadow: 0 0 0 2px rgb(59 130 246 / 0.5), 0 10px 30px -12px rgb(15 23 42 / 0.25);
+        }
+
+        .ss-service-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.625rem 0.75rem 0.625rem 0.875rem;
+            border-radius: 0.75rem;
+            border: 1px solid var(--ss-border);
+            background: var(--ss-surface-elevated);
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .ss-color-swatch {
+            inline-size: 3rem;
+            block-size: 2.625rem;
+            padding: 0.25rem;
+            border-radius: 0.75rem;
+            border: 1px solid var(--ss-border);
+            background: var(--ss-surface);
+            cursor: pointer;
         }
     </style>
 </head>
-<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200">
-    <div class="flex h-screen">
-        <div id="sidebar-container"></div>
-        
-        <!-- Backdrop for mobile sidebar -->
-        <div id="sidebar-backdrop" class="fixed inset-0 bg-black/50 z-30 hidden"></div>
+<body class="min-h-screen">
 
-        <!-- Main Content -->
-        <main id="main-content" class="flex-1 flex flex-col h-screen transition-all duration-300 ease-in-out">
+    <div class="flex min-h-screen">
+        <div id="sidebar-container"></div>
+        <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+        <main id="main-content" class="flex-1 flex flex-col min-h-screen min-w-0">
             <div id="header-container"></div>
 
-            <div class="flex-grow p-4 md:p-6 lg:p-8 flex flex-col overflow-y-auto">
-                <h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-white">Painel de Administração</h1>
+            <div class="p-4 sm:p-6 lg:p-8 flex-1 flex flex-col max-w-[1440px] w-full mx-auto space-y-8">
+                <!-- Page Header -->
+                <div class="flex flex-wrap justify-between items-end gap-4 mt-1">
+                    <div>
+                        <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em] mb-1.5 block font-montserrat">Administration Board</span>
+                        <h1 class="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white font-montserrat italic uppercase tracking-tight">Painel <span class="text-slate-400 dark:text-slate-500 not-italic font-medium">Admin</span></h1>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5 text-pretty">Gerencie usuários, permissões, catálogo de serviços e a identidade visual da plataforma.</p>
+                    </div>
+                    <button type="button" id="new-user-btn" class="btn-branded-black">
+                        <i class="fas fa-user-plus text-[11px]" aria-hidden="true"></i>
+                        <span>Novo Usuário</span>
+                    </button>
+                </div>
 
-                <!-- User Table -->
-                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg mb-6">
-                    <h2 class="text-xl font-semibold mb-4 text-gray-800 dark:text-white">Usuários</h2>
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full bg-white dark:bg-gray-800">
-                            <thead>
-                                <tr class="bg-gray-50 dark:bg-gray-700">
-                                    <th class="py-2 px-4 border-b border-gray-200 dark:border-gray-700 text-left text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">Nome</th>
-                                    <th class="py-2 px-4 border-b border-gray-200 dark:border-gray-700 text-left text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">Email</th>
-                                    <th class="py-2 px-4 border-b border-gray-200 dark:border-gray-700 text-left text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">Função</th>
-                                    <th class="py-2 px-4 border-b border-gray-200 dark:border-gray-700 text-left text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">Ações</th>
-                                </tr>
-                            </thead>
-                            <tbody id="user-table-body" class="divide-y divide-gray-200 dark:divide-gray-700">
-                                <!-- User rows will be inserted here -->
-                            </tbody>
-                        </table>
+                <!-- KPI Strip -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-5">
+                    <div class="premium-card">
+                        <div class="flex items-start gap-4">
+                            <div class="ss-kpi-icon"><i class="fas fa-users text-base" aria-hidden="true"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest font-montserrat">Usuários</div>
+                                <div id="kpi-users" class="text-3xl font-black text-slate-900 dark:text-white font-montserrat tabular-nums mt-0.5">—</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Contas com acesso</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="premium-card">
+                        <div class="flex items-start gap-4">
+                            <div class="ss-kpi-icon"><i class="fas fa-user-shield text-base" aria-hidden="true"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest font-montserrat">Administradores</div>
+                                <div id="kpi-admins" class="text-3xl font-black text-slate-900 dark:text-white font-montserrat tabular-nums mt-0.5">—</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Acesso total</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="premium-card">
+                        <div class="flex items-start gap-4">
+                            <div class="ss-kpi-icon"><i class="fas fa-sitemap text-base" aria-hidden="true"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest font-montserrat">Funções</div>
+                                <div id="kpi-roles" class="text-3xl font-black text-slate-900 dark:text-white font-montserrat tabular-nums mt-0.5">—</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Equipes ativas</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="premium-card">
+                        <div class="flex items-start gap-4">
+                            <div class="ss-kpi-icon"><i class="fas fa-layer-group text-base" aria-hidden="true"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest font-montserrat">Serviços</div>
+                                <div id="kpi-services" class="text-3xl font-black text-slate-900 dark:text-white font-montserrat tabular-nums mt-0.5">—</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">No catálogo</div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Add/Edit User Form -->
-                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg mb-6">
-                    <h2 id="form-title" class="text-xl font-semibold mb-4 text-gray-800 dark:text-white">Adicionar Novo Usuário</h2>
-                    <form id="user-form">
-                        <input type="hidden" id="user-email-hidden">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label for="name" class="block text-sm font-medium text-gray-600 dark:text-gray-300">Nome</label>
-                                <input type="text" id="name" name="name" autocomplete="name" required class="w-full px-3 py-2 mt-1 text-gray-800 dark:text-white bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md">
-                            </div>
-                            <div>
-                                <label for="email" class="block text-sm font-medium text-gray-600 dark:text-gray-300">Email</label>
-                                <input type="email" id="email" name="email" autocomplete="email" spellcheck="false" required class="w-full px-3 py-2 mt-1 text-gray-800 dark:text-white bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md">
-                            </div>
-                            <div>
-                                <label for="password" class="block text-sm font-medium text-gray-600 dark:text-gray-300">Senha</label>
-                                <input type="password" id="password" name="password" autocomplete="new-password" class="w-full px-3 py-2 mt-1 text-gray-800 dark:text-white bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md">
-                            </div>
-                            <div>
-                                <label for="role" class="block text-sm font-medium text-gray-600 dark:text-gray-300">Função</label>
-                                <select id="role" class="mt-1 block w-full pl-3 pr-10 py-2 text-base text-gray-800 dark:text-white bg-gray-50 dark:bg-gray-700 border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md">
-                                    <option>bdr</option>
-                                    <option>bdr_supervisor</option>
-                                    <option>closer</option>
-                                    <option>producao</option>
-                                    <option value="cs">CS</option>
-                                    <option>admin</option>
-                                </select>
-                            </div>
-                            <div id="producao-subroles-section" class="hidden md:col-span-2 mt-4">
-                                <label class="block text-sm font-medium text-gray-600 dark:text-gray-300">Especialidades de Produção</label>
-                                <div class="mt-2 flex space-x-4">
-                                    <div class="flex items-center">
-                                        <input id="subrole-designer" type="checkbox" value="designer" class="h-4 w-4 text-primary bg-gray-100 dark:bg-gray-700 border-gray-300 dark:border-gray-600 rounded focus:ring-primary">
-                                        <label for="subrole-designer" class="ml-2 text-sm text-gray-600 dark:text-gray-300">Designer</label>
+                <!-- Segmented Tabs -->
+                <div>
+                    <div class="mb-6 overflow-x-auto pb-1">
+                        <div id="admin-tabs" class="ss-segmented-tabs min-w-max" role="tablist" aria-label="Seções da administração">
+                            <button type="button" role="tab" id="tab-usuarios" aria-controls="section-usuarios" aria-selected="true" tabindex="0" class="ss-tab">
+                                <i class="fas fa-users text-xs" aria-hidden="true"></i>
+                                <span>Usuários</span>
+                                <span id="tab-count-usuarios" class="px-2 py-0.5 rounded-full text-[10px] bg-white/20 dark:bg-slate-900/20 tabular-nums">0</span>
+                            </button>
+                            <button type="button" role="tab" id="tab-servicos" aria-controls="section-servicos" aria-selected="false" tabindex="-1" class="ss-tab">
+                                <i class="fas fa-layer-group text-xs" aria-hidden="true"></i>
+                                <span>Serviços</span>
+                            </button>
+                            <button type="button" role="tab" id="tab-whitelabel" aria-controls="section-whitelabel" aria-selected="false" tabindex="-1" class="ss-tab">
+                                <i class="fas fa-palette text-xs" aria-hidden="true"></i>
+                                <span>Personalização</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- USERS PANEL -->
+                    <section id="section-usuarios" role="tabpanel" aria-labelledby="tab-usuarios">
+                        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                            <!-- Users table -->
+                            <div class="premium-card space-y-5 xl:col-span-8 min-w-0">
+                                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                    <div>
+                                        <h2 class="text-base font-black font-montserrat uppercase tracking-tight text-slate-900 dark:text-white">Equipe</h2>
+                                        <p id="users-visible-count" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">Carregando usuários...</p>
                                     </div>
-                                    <div class="flex items-center">
-                                        <input id="subrole-dev" type="checkbox" value="dev" class="h-4 w-4 text-primary bg-gray-100 dark:bg-gray-700 border-gray-300 dark:border-gray-600 rounded focus:ring-primary">
-                                        <label for="subrole-dev" class="ml-2 text-sm text-gray-600 dark:text-gray-300">Dev</label>
+                                    <div class="flex flex-col sm:flex-row gap-2.5 w-full md:w-auto">
+                                        <div class="relative flex-1 sm:w-60">
+                                            <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400">
+                                                <i class="fas fa-search text-xs" aria-hidden="true"></i>
+                                            </span>
+                                            <label for="users-search" class="sr-only">Buscar usuário por nome ou email</label>
+                                            <input type="search" id="users-search" placeholder="Buscar nome ou email..." autocomplete="off" class="date-select-item font-normal !py-2 !pl-9 !text-xs">
+                                        </div>
+                                        <label for="users-role-filter" class="sr-only">Filtrar por função</label>
+                                        <select id="users-role-filter" class="date-select-item font-normal !py-2 !text-xs sm:w-44">
+                                            <option value="">Todas as funções</option>
+                                            <option value="admin">Admin</option>
+                                            <option value="bdr">BDR</option>
+                                            <option value="bdr_supervisor">Líder BDR</option>
+                                            <option value="closer">Closer</option>
+                                            <option value="cs">CS</option>
+                                            <option value="producao">Produção</option>
+                                        </select>
                                     </div>
-                                    <div class="flex items-center">
-                                        <input id="subrole-gestor" type="checkbox" value="gestor" class="h-4 w-4 text-primary bg-gray-100 dark:bg-gray-700 border-gray-300 dark:border-gray-600 rounded focus:ring-primary">
-                                        <label for="subrole-gestor" class="ml-2 text-sm text-gray-600 dark:text-gray-300">Gestor</label>
+                                </div>
+
+                                <div tabindex="0" role="region" aria-labelledby="users-table-caption" class="ss-table-wrapper">
+                                    <table class="ss-table">
+                                        <caption id="users-table-caption" class="sr-only">Usuários com acesso à intranet</caption>
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Usuário</th>
+                                                <th scope="col">Função</th>
+                                                <th scope="col" class="text-right">Ações</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="user-table-body">
+                                            <tr>
+                                                <td colspan="3" class="text-center py-10 text-slate-500 dark:text-slate-400">
+                                                    <i class="fas fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>Carregando usuários...
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Add / Edit user -->
+                            <div id="user-form-card" class="premium-card xl:col-span-4 xl:sticky xl:top-6 transition-shadow">
+                                <div class="flex items-center gap-3 mb-6">
+                                    <span id="form-icon" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-900 dark:text-white flex items-center justify-center">
+                                        <i class="fas fa-user-plus text-sm" aria-hidden="true"></i>
+                                    </span>
+                                    <div class="min-w-0">
+                                        <h2 id="form-title" class="text-base font-black font-montserrat uppercase tracking-tight text-slate-900 dark:text-white">Adicionar Novo Usuário</h2>
+                                        <p id="form-subtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">Crie um acesso para um novo membro da equipe.</p>
+                                    </div>
+                                </div>
+
+                                <form id="user-form" class="space-y-4" novalidate>
+                                    <input type="hidden" id="user-email-hidden">
+
+                                    <div class="ss-field">
+                                        <label for="name" class="ss-label">Nome</label>
+                                        <input type="text" id="name" name="name" autocomplete="off" required placeholder="Nome completo" class="date-select-item font-normal">
+                                        <p class="ss-field-error"><i class="fas fa-exclamation-circle text-xs" role="img" aria-label="Erro"></i><span>Informe o nome.</span></p>
+                                    </div>
+
+                                    <div class="ss-field">
+                                        <label for="email" class="ss-label">Email</label>
+                                        <input type="email" id="email" name="email" autocomplete="off" spellcheck="false" required placeholder="nome@southsea.com.br" class="date-select-item font-normal disabled:opacity-60 disabled:cursor-not-allowed">
+                                        <p class="ss-field-error"><i class="fas fa-exclamation-circle text-xs" role="img" aria-label="Erro"></i><span>Informe um email válido.</span></p>
+                                    </div>
+
+                                    <div class="ss-field">
+                                        <label for="password" class="ss-label">Senha</label>
+                                        <div class="relative">
+                                            <input type="password" id="password" name="password" autocomplete="new-password" required minlength="6" placeholder="Mínimo 6 caracteres" class="date-select-item font-normal !pr-11">
+                                            <button type="button" id="toggle-password" class="absolute inset-y-0 right-1 my-auto ss-action-btn" aria-label="Mostrar senha" aria-pressed="false">
+                                                <i class="fas fa-eye text-xs" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                        <p class="ss-field-error"><i class="fas fa-exclamation-circle text-xs" role="img" aria-label="Erro"></i><span>A senha precisa ter ao menos 6 caracteres.</span></p>
+                                    </div>
+
+                                    <div>
+                                        <label for="role" class="ss-label">Função</label>
+                                        <select id="role" name="role" class="date-select-item font-normal">
+                                            <option value="bdr">BDR</option>
+                                            <option value="bdr_supervisor">Líder BDR</option>
+                                            <option value="closer">Closer</option>
+                                            <option value="producao">Produção</option>
+                                            <option value="cs">CS</option>
+                                            <option value="admin">Admin</option>
+                                        </select>
+                                    </div>
+
+                                    <fieldset id="producao-subroles-section" class="hidden">
+                                        <legend class="ss-label">Especialidades de Produção</legend>
+                                        <div class="flex flex-wrap gap-2">
+                                            <label class="ss-check-chip text-slate-700 dark:text-slate-200">
+                                                <input id="subrole-designer" type="checkbox" value="designer"> Designer
+                                            </label>
+                                            <label class="ss-check-chip text-slate-700 dark:text-slate-200">
+                                                <input id="subrole-dev" type="checkbox" value="dev"> Dev
+                                            </label>
+                                            <label class="ss-check-chip text-slate-700 dark:text-slate-200">
+                                                <input id="subrole-gestor" type="checkbox" value="gestor"> Gestor
+                                            </label>
+                                        </div>
+                                    </fieldset>
+
+                                    <div id="cs-client-association-section" class="hidden">
+                                        <label for="client-search-input" class="ss-label">Clientes Associados</label>
+                                        <div class="relative">
+                                            <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400">
+                                                <i class="fas fa-building text-xs" aria-hidden="true"></i>
+                                            </span>
+                                            <input type="search" id="client-search-input" autocomplete="off" placeholder="Buscar cliente para associar..." aria-controls="client-search-results" class="date-select-item font-normal !pl-9">
+                                        </div>
+                                        <ul id="client-search-results" role="listbox" aria-label="Resultados da busca de clientes" class="mt-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 max-h-44 overflow-y-auto empty:hidden"></ul>
+                                        <ul id="associated-clients-list" class="mt-2.5 flex flex-wrap gap-2 empty:hidden" aria-label="Clientes associados"></ul>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center gap-2.5 pt-4 border-t border-slate-200/70 dark:border-white/10">
+                                        <button type="submit" id="save-user-btn" class="btn-branded-black flex-1 justify-center">
+                                            <i class="fas fa-check text-[11px]" aria-hidden="true"></i>
+                                            <span id="save-user-label">Criar Usuário</span>
+                                        </button>
+                                        <button type="button" id="cancel-edit" class="btn-branded-white hidden">Cancelar</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SERVICES PANEL -->
+                    <section id="section-servicos" role="tabpanel" aria-labelledby="tab-servicos" hidden="until-found">
+                        <div class="space-y-6">
+                            <div class="premium-card">
+                                <div class="flex items-center gap-3 mb-6">
+                                    <span class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-900 dark:text-white flex items-center justify-center">
+                                        <i class="fas fa-plus text-sm" aria-hidden="true"></i>
+                                    </span>
+                                    <div>
+                                        <h2 class="text-base font-black font-montserrat uppercase tracking-tight text-slate-900 dark:text-white">Gerenciamento de Serviços</h2>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400">Serviços disponíveis para vincular a clientes fechados e produção.</p>
+                                    </div>
+                                </div>
+                                <form id="service-form" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                                    <div class="md:col-span-6">
+                                        <label for="service-name" class="ss-label">Nome do Serviço</label>
+                                        <input type="text" id="service-name" required autocomplete="off" placeholder="Ex: Landing Page, Meta Ads..." class="date-select-item font-normal">
+                                    </div>
+                                    <div class="md:col-span-3">
+                                        <label for="service-area" class="ss-label">Área</label>
+                                        <select id="service-area" class="date-select-item font-normal">
+                                            <option value="Site">Site</option>
+                                            <option value="GestaodeTrafego">Gestão de Tráfego</option>
+                                            <option value="Design">Design</option>
+                                        </select>
+                                    </div>
+                                    <div class="md:col-span-3">
+                                        <button type="submit" class="btn-branded-black w-full justify-center">
+                                            <i class="fas fa-plus text-[11px]" aria-hidden="true"></i>
+                                            <span>Adicionar</span>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                                <div class="premium-card">
+                                    <div class="flex items-center justify-between mb-4">
+                                        <h3 class="flex items-center gap-2.5 text-sm font-black font-montserrat uppercase tracking-tight text-slate-900 dark:text-white">
+                                            <span class="w-8 h-8 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center"><i class="fas fa-globe text-xs" aria-hidden="true"></i></span>
+                                            Site
+                                        </h3>
+                                        <span id="count-site" class="text-[11px] font-bold tabular-nums text-slate-500 dark:text-slate-400">0</span>
+                                    </div>
+                                    <ul id="services-list-site" class="space-y-2"></ul>
+                                </div>
+                                <div class="premium-card">
+                                    <div class="flex items-center justify-between mb-4">
+                                        <h3 class="flex items-center gap-2.5 text-sm font-black font-montserrat uppercase tracking-tight text-slate-900 dark:text-white">
+                                            <span class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center"><i class="fas fa-bullhorn text-xs" aria-hidden="true"></i></span>
+                                            Gestão de Tráfego
+                                        </h3>
+                                        <span id="count-gestao" class="text-[11px] font-bold tabular-nums text-slate-500 dark:text-slate-400">0</span>
+                                    </div>
+                                    <ul id="services-list-gestao" class="space-y-2"></ul>
+                                </div>
+                                <div class="premium-card">
+                                    <div class="flex items-center justify-between mb-4">
+                                        <h3 class="flex items-center gap-2.5 text-sm font-black font-montserrat uppercase tracking-tight text-slate-900 dark:text-white">
+                                            <span class="w-8 h-8 rounded-lg bg-pink-500/10 text-pink-600 dark:text-pink-400 flex items-center justify-center"><i class="fas fa-pen-nib text-xs" aria-hidden="true"></i></span>
+                                            Design
+                                        </h3>
+                                        <span id="count-design" class="text-[11px] font-bold tabular-nums text-slate-500 dark:text-slate-400">0</span>
+                                    </div>
+                                    <ul id="services-list-design" class="space-y-2"></ul>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- WHITELABEL PANEL -->
+                    <section id="section-whitelabel" role="tabpanel" aria-labelledby="tab-whitelabel" hidden="until-found">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                            <div class="premium-card lg:col-span-7">
+                                <div class="flex items-center gap-3 mb-6">
+                                    <span class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-900 dark:text-white flex items-center justify-center">
+                                        <i class="fas fa-palette text-sm" aria-hidden="true"></i>
+                                    </span>
+                                    <div>
+                                        <h2 class="text-base font-black font-montserrat uppercase tracking-tight text-slate-900 dark:text-white">Personalização (Whitelabel)</h2>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400">Logos e cor principal aplicados em toda a intranet.</p>
+                                    </div>
+                                </div>
+                                <form id="whitelabel-form" class="space-y-5">
+                                    <div>
+                                        <label for="header-logo" class="ss-label">URL do Logo (Header)</label>
+                                        <input type="url" id="header-logo" class="date-select-item font-normal" placeholder="https://exemplo.com/logo-header.png">
+                                    </div>
+                                    <div>
+                                        <label for="sidebar-logo" class="ss-label">URL do Ícone (Sidebar)</label>
+                                        <input type="url" id="sidebar-logo" class="date-select-item font-normal" placeholder="https://exemplo.com/logo-sidebar.svg">
+                                    </div>
+                                    <div>
+                                        <label for="primary-color" class="ss-label">Cor Principal do Tema</label>
+                                        <div class="flex items-center gap-3">
+                                            <input type="color" id="primary-color" value="#0f172a" class="ss-color-swatch">
+                                            <output id="primary-color-value" for="primary-color" class="font-mono text-sm tabular-nums text-slate-700 dark:text-slate-300 uppercase">#0F172A</output>
+                                        </div>
+                                    </div>
+                                    <div class="pt-4 border-t border-slate-200/70 dark:border-white/10 flex justify-end">
+                                        <button type="submit" class="btn-branded-black">
+                                            <i class="fas fa-save text-[11px]" aria-hidden="true"></i>
+                                            <span>Salvar Personalização</span>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- Live preview -->
+                            <div class="premium-card lg:col-span-5 lg:sticky lg:top-6">
+                                <span class="ss-label">Pré-visualização</span>
+                                <div class="mt-2 rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10">
+                                    <div class="flex items-center gap-3 px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-white/10">
+                                        <img id="preview-header-logo" src="https://www.southsea.com.br/newimag/Ellipse%209.svg" alt="Logo do header" class="h-6 w-auto max-w-[140px] object-contain dark:invert">
+                                        <span class="ms-auto w-7 h-7 rounded-full bg-slate-200 dark:bg-white/10"></span>
+                                    </div>
+                                    <div class="flex">
+                                        <div class="w-16 bg-slate-950 py-4 flex flex-col items-center gap-3">
+                                            <img id="preview-sidebar-logo" src="https://www.southsea.com.br/newimag/Ellipse%209.svg" alt="Ícone da sidebar" class="w-7 h-7 object-contain invert">
+                                            <span class="w-6 h-1.5 rounded-full bg-white/20"></span>
+                                            <span class="w-6 h-1.5 rounded-full bg-white/20"></span>
+                                            <span class="w-6 h-1.5 rounded-full bg-white/20"></span>
+                                        </div>
+                                        <div class="flex-1 p-4 space-y-3 bg-slate-50 dark:bg-slate-800/50">
+                                            <span class="block h-2.5 w-2/3 rounded-full bg-slate-200 dark:bg-white/10"></span>
+                                            <span class="block h-2.5 w-1/2 rounded-full bg-slate-200 dark:bg-white/10"></span>
+                                            <span id="preview-primary-btn" class="inline-flex items-center px-4 py-2 rounded-full text-[11px] font-bold text-white" style="background:#0f172a">Botão principal</span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                        <div id="cs-client-association-section" class="hidden mt-4 md:col-span-2">
-                            <label class="block text-sm font-medium text-gray-600 dark:text-gray-300">Clientes Associados</label>
-                            <input type="text" id="client-search-input" placeholder="Buscar cliente para associar..." class="w-full px-3 py-2 mt-1 text-gray-800 dark:text-white bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md">
-                            <div id="client-search-results" class="mt-1 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 max-h-40 overflow-y-auto"></div>
-                            <div id="associated-clients-list" class="mt-2 space-y-2"></div>
-                        </div>
-                        <div class="mt-6 flex space-x-4">
-                            <button type="submit" class="px-4 py-2 font-bold text-white bg-primary rounded-md hover:bg-primary-dark">Salvar</button>
-                            <button type="button" id="cancel-edit" class="px-4 py-2 font-bold text-gray-800 dark:text-white bg-gray-200 dark:bg-gray-600 rounded-md hover:bg-gray-300 dark:hover:bg-gray-700 hidden">Cancelar</button>
-                        </div>
-                    </form>
+                    </section>
                 </div>
-
-                <!-- Service Management -->
-                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg mb-6">
-                    <h2 class="text-xl font-semibold mb-4 text-gray-800 dark:text-white">Gerenciamento de Serviços</h2>
-                    <!-- Add Service Form -->
-                    <form id="service-form" class="mb-6 pb-6 border-b border-gray-200 dark:border-gray-700">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <div>
-                                <label for="service-name" class="block text-sm font-medium text-gray-600 dark:text-gray-300">Nome do Serviço</label>
-                                <input type="text" id="service-name" required class="w-full px-3 py-2 mt-1 text-gray-800 dark:text-white bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md">
-                            </div>
-                            <div>
-                                <label for="service-area" class="block text-sm font-medium text-gray-600 dark:text-gray-300">Área</label>
-                                <select id="service-area" class="mt-1 block w-full pl-3 pr-10 py-2 text-base text-gray-800 dark:text-white bg-gray-50 dark:bg-gray-700 border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md">
-                                    <option>Site</option>
-                                    <option value="GestaodeTrafego">Gestao de Trafego</option>
-                                    <option>Design</option>
-                                </select>
-                            </div>
-                            <div class="self-end">
-                                <button type="submit" class="w-full px-4 py-2 font-bold text-white bg-primary rounded-md hover:bg-primary-dark">Adicionar Serviço</button>
-                            </div>
-                        </div>
-                    </form>
-
-                    <!-- Service Lists -->
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div>
-                            <h3 class="text-lg font-semibold mb-3 text-teal-500 dark:text-teal-400">Site</h3>
-                            <ul id="services-list-site" class="space-y-2">
-                                <!-- Services will be listed here -->
-                            </ul>
-                        </div>
-                        <div>
-                            <h3 class="text-lg font-semibold mb-3 text-indigo-500 dark:text-indigo-400">Gestão de Tráfego</h3>
-                            <ul id="services-list-gestao" class="space-y-2">
-                                <!-- Services will be listed here -->
-                            </ul>
-                        </div>
-                        <div>
-                            <h3 class="text-lg font-semibold mb-3 text-pink-500 dark:text-pink-400">Design</h3>
-                            <ul id="services-list-design" class="space-y-2">
-                                <!-- Services will be listed here -->
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Whitelabel Settings -->
-                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg">
-                    <h2 class="text-xl font-semibold mb-4 text-gray-800 dark:text-white">Personalização (Whitelabel)</h2>
-                    <form id="whitelabel-form">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label for="header-logo" class="block text-sm font-medium text-gray-600 dark:text-gray-300">URL do Logo (Header)</label>
-                                <input type="url" id="header-logo" class="w-full px-3 py-2 mt-1 text-gray-800 dark:text-white bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md" placeholder="https://exemplo.com/logo-header.png">
-                            </div>
-                            <div>
-                                <label for="sidebar-logo" class="block text-sm font-medium text-gray-600 dark:text-gray-300">URL do Ícone (Sidebar)</label>
-                                <input type="url" id="sidebar-logo" class="w-full px-3 py-2 mt-1 text-gray-800 dark:text-white bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md" placeholder="https://exemplo.com/logo-sidebar.svg">
-                            </div>
-                            <div>
-                                <label for="primary-color" class="block text-sm font-medium text-gray-600 dark:text-gray-300">Cor Principal do Tema</label>
-                                <input type="color" id="primary-color" class="w-full h-10 px-1 py-1 mt-1 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 rounded-md">
-                            </div>
-                        </div>
-                        <div class="mt-6">
-                            <button type="submit" class="px-4 py-2 font-bold text-white bg-primary rounded-md hover:bg-primary-dark">Salvar Personalização</button>
-                        </div>
-                    </form>
-                </div>
-
             </div>
         </main>
     </div>
