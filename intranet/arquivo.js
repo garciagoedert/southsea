@@ -63,8 +63,8 @@ let allLeads = []; // Cache para todos os leads carregados
 function setupTabs() {
     const tabsContainer = document.getElementById('archive-tabs');
     const panelsContainer = document.getElementById('archive-tab-panels');
-    tabsContainer.innerHTML = '';
-    panelsContainer.innerHTML = '';
+    tabsContainer.replaceChildren();
+    panelsContainer.replaceChildren();
 
     Object.values(TABS_CONFIG).forEach((tab, index) => {
         const tabButton = document.createElement('a');

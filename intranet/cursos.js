@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 async function loadCourses(isAdmin) {
     const courseListContainer = document.getElementById('course-list');
-    courseListContainer.innerHTML = ''; // Clear existing content
+    courseListContainer.replaceChildren(); // Clear existing content
 
     try {
         const querySnapshot = await getDocs(collection(db, "courses"));

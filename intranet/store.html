@@ -3,118 +3,296 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>South Sea - Store</title>
+    <meta name="color-scheme" content="light dark">
+    <script>
+        (function () {
+            var stored = null;
+            try { stored = localStorage.getItem('color-scheme'); } catch (_) {}
+            var meta = document.querySelector('meta[name="color-scheme"]');
+            if (stored === 'dark' || stored === 'light') {
+                if (meta) meta.content = stored;
+            }
+            var isDark = stored === 'dark' || (!stored && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.classList.toggle('dark', isDark);
+            document.documentElement.classList.toggle('light', !isDark);
+        })();
+    </script>
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Store &amp; Pagamentos - South Sea Intranet</title>
     <link rel="icon" href="https://www.southsea.com.br/newimag/Ellipse%209.svg">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = { darkMode: 'class' }
+        tailwind.config = {
+            darkMode: 'class',
+        };
     </script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css?v=1">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css">
-    <style>body { font-family: 'Inter', sans-serif; }</style>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="css/main.css?v=2">
 </head>
-<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200">
-    <div class="flex h-screen">
+<body class="min-h-screen">
+
+    <div class="flex min-h-screen">
         <div id="sidebar-container"></div>
-        <div id="sidebar-backdrop" class="fixed inset-0 bg-black/50 z-30 hidden"></div>
-        <main id="main-content" class="flex-1 flex flex-col h-screen transition-all duration-300 ease-in-out">
+        <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+        <main id="main-content" class="flex-1 flex flex-col min-h-screen min-w-0">
             <div id="header-container"></div>
-            <div class="flex-grow p-4 md:p-6 lg:p-8 flex flex-col overflow-y-auto">
-                <h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-white">Store & Pagamentos</h1>
 
-                <!-- Tabs -->
-                <div class="flex border-b border-gray-200 dark:border-gray-700 mb-6">
-                    <button id="tab-produtos" class="px-4 py-2 text-sm font-medium text-blue-600 border-b-2 border-blue-600 dark:text-blue-400 dark:border-blue-400 focus:outline-none">Produtos</button>
-                    <button id="tab-pagamentos" class="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 focus:outline-none">Histórico de Pagamentos</button>
-                </div>
-
-                <!-- Products Section -->
-                <div id="section-produtos" class="block">
-                    <!-- Add Product Form -->
-                    <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg mb-6">
-                    <h2 class="text-xl font-semibold mb-4 text-gray-800 dark:text-white">Criar Novo Produto</h2>
-                    <form id="product-form">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label for="product-name" class="block text-sm font-medium text-gray-600 dark:text-gray-300">Nome do Produto</label>
-                                <input type="text" id="product-name" required class="w-full px-3 py-2 mt-1 text-gray-800 dark:text-white bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md">
-                            </div>
-                            <div>
-                                <label for="product-price" class="block text-sm font-medium text-gray-600 dark:text-gray-300">Preço (R$)</label>
-                                <input type="number" step="0.01" id="product-price" required class="w-full px-3 py-2 mt-1 text-gray-800 dark:text-white bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md">
-                            </div>
-                            <div class="md:col-span-2">
-                                <label for="product-desc" class="block text-sm font-medium text-gray-600 dark:text-gray-300">Descrição</label>
-                                <textarea id="product-desc" rows="3" class="w-full px-3 py-2 mt-1 text-gray-800 dark:text-white bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md"></textarea>
-                            </div>
-                        </div>
-                        <div class="mt-6 flex items-center mb-2">
-                            <button type="submit" id="submit-product-btn" class="px-4 py-2 font-bold text-white bg-blue-600 rounded-md hover:bg-blue-700">Criar Produto & Link de Pagamento</button>
-                        </div>
-                    </form>
-                </div>
-
-                <!-- Products Table -->
-                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg">
-                    <h2 class="text-xl font-semibold mb-4 text-gray-800 dark:text-white">Produtos Criados</h2>
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full bg-white dark:bg-gray-800">
-                            <thead>
-                                <tr class="bg-gray-50 dark:bg-gray-700">
-                                    <th class="py-2 px-4 border-b border-gray-200 dark:border-gray-700 text-left text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">Nome</th>
-                                    <th class="py-2 px-4 border-b border-gray-200 dark:border-gray-700 text-left text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">Preço</th>
-                                    <th class="py-2 px-4 border-b border-gray-200 dark:border-gray-700 text-left text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">Link Público</th>
-                                    <th class="py-2 px-4 border-b border-gray-200 dark:border-gray-700 text-left text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">Ações</th>
-                                </tr>
-                            </thead>
-                            <tbody id="products-table-body" class="divide-y divide-gray-200 dark:divide-gray-700">
-                                <!-- Product rows will be inserted here -->
-                            </tbody>
-                        </table>
+            <div class="p-4 sm:p-6 lg:p-8 flex-1 flex flex-col max-w-[1440px] w-full mx-auto space-y-8">
+                <!-- Page Header -->
+                <div class="flex flex-wrap justify-between items-end gap-4 mt-1">
+                    <div>
+                        <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em] mb-1.5 block font-montserrat">South Sea Store</span>
+                        <h1 class="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white font-montserrat italic uppercase tracking-tight">Store &amp; <span class="text-slate-400 dark:text-slate-500 not-italic font-medium">Pagamentos</span></h1>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5">Crie produtos, gere links de checkout e acompanhe transações do Mercado Pago.</p>
                     </div>
                 </div>
-                </div>
 
-                <!-- Payments Section -->
-                <div id="section-pagamentos" class="hidden">
-                    <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg mb-6">
-                        <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
-                            <h2 class="text-xl font-semibold text-gray-800 dark:text-white">Histórico de Pagamentos</h2>
-                            <div class="flex w-full md:w-auto gap-2">
-                                <input type="text" id="payments-search" placeholder="Buscar por email, ID..." class="w-full md:w-64 px-3 py-2 text-sm text-gray-800 dark:text-white bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500">
-                                <select id="payments-status-filter" class="px-3 py-2 text-sm text-gray-800 dark:text-white bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500">
-                                    <option value="">Status: Todos</option>
-                                    <option value="approved">Aprovado</option>
-                                    <option value="pending">Pendente</option>
-                                    <option value="rejected">Rejeitado</option>
-                                </select>
-                                <button id="payments-refresh-btn" class="px-3 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-white rounded hover:bg-gray-300 dark:hover:bg-gray-500 transition"><i class="fas fa-sync-alt"></i></button>
+                <!-- KPI Strip -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                    <div class="premium-card">
+                        <div class="flex items-start gap-4">
+                            <div class="ss-kpi-icon"><i class="fas fa-box-open text-base" aria-hidden="true"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest font-montserrat">Produtos Ativos</div>
+                                <div id="kpi-total-products" class="text-3xl font-black text-slate-900 dark:text-white font-montserrat tabular-nums mt-0.5">—</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Com link público gerado</div>
                             </div>
                         </div>
-                        <div class="overflow-x-auto">
-                            <table class="min-w-full bg-white dark:bg-gray-800">
-                                <thead>
-                                    <tr class="bg-gray-50 dark:bg-gray-700">
-                                        <th class="py-3 px-4 border-b border-gray-200 dark:border-gray-700 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">ID</th>
-                                        <th class="py-3 px-4 border-b border-gray-200 dark:border-gray-700 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Data</th>
-                                        <th class="py-3 px-4 border-b border-gray-200 dark:border-gray-700 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Produto</th>
-                                        <th class="py-3 px-4 border-b border-gray-200 dark:border-gray-700 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Cliente / Email</th>
-                                        <th class="py-3 px-4 border-b border-gray-200 dark:border-gray-700 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Valor</th>
-                                        <th class="py-3 px-4 border-b border-gray-200 dark:border-gray-700 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="payments-table-body" class="divide-y divide-gray-200 dark:divide-gray-700">
-                                    <tr><td colspan="6" class="text-center py-8 text-gray-500">Carregando histórico de pagamentos...</td></tr>
-                                </tbody>
-                            </table>
+                    </div>
+
+                    <div class="premium-card">
+                        <div class="flex items-start gap-4">
+                            <div class="ss-kpi-icon"><i class="fas fa-tag text-base" aria-hidden="true"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest font-montserrat">Ticket Médio</div>
+                                <div id="kpi-avg-price" class="text-3xl font-black text-slate-900 dark:text-white font-montserrat tabular-nums mt-0.5 truncate">—</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Média por oferta cadastrada</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="premium-card">
+                        <div class="flex items-start gap-4">
+                            <div class="ss-kpi-icon"><i class="fas fa-wallet text-base" aria-hidden="true"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest font-montserrat">Catálogo Total</div>
+                                <div id="kpi-catalog-value" class="text-3xl font-black text-slate-900 dark:text-white font-montserrat tabular-nums mt-0.5 truncate">—</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Soma dos produtos ativos</div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
+                <!-- Segmented Tabs -->
+                <div>
+                    <div class="mb-6 overflow-x-auto pb-1">
+                        <div id="store-tabs" class="ss-segmented-tabs min-w-max" role="tablist" aria-label="Seções da loja">
+                            <button type="button" role="tab" id="tab-produtos" aria-selected="true" tabindex="0" class="ss-tab">
+                                <i class="fas fa-cubes text-xs" aria-hidden="true"></i>
+                                <span>Produtos</span>
+                                <span id="tab-count-produtos" class="px-2 py-0.5 rounded-full text-[10px] bg-white/20 dark:bg-slate-900/20 tabular-nums">0</span>
+                            </button>
+                            <button type="button" role="tab" id="tab-pagamentos" aria-selected="false" tabindex="-1" class="ss-tab">
+                                <i class="fas fa-receipt text-xs" aria-hidden="true"></i>
+                                <span>Histórico de Pagamentos</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Products Tab Panel -->
+                    <section id="section-produtos" role="tabpanel" aria-labelledby="tab-produtos" class="space-y-6">
+                        <!-- Add Product Card -->
+                        <div class="premium-card">
+                            <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                                <div class="flex items-center gap-3">
+                                    <span class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-900 dark:text-white flex items-center justify-center">
+                                        <i class="fas fa-plus text-sm" aria-hidden="true"></i>
+                                    </span>
+                                    <div>
+                                        <h2 class="text-base font-black font-montserrat uppercase tracking-tight text-slate-900 dark:text-white">Criar Novo Produto</h2>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400">Gera automaticamente a preferência no Mercado Pago e o link público de checkout.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <form id="product-form" class="space-y-5">
+                                <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+                                    <div class="md:col-span-7 ss-field">
+                                        <label for="product-name" class="block text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1.5 font-montserrat">Nome do Produto</label>
+                                        <input
+                                            type="text"
+                                            id="product-name"
+                                            name="product-name"
+                                            placeholder="Ex: Landing Page Premium, Diagnóstico Comercial..."
+                                            required
+                                            aria-invalid="false"
+                                            data-error="product-name-error"
+                                            class="date-select-item font-normal"
+                                        >
+                                        <p id="product-name-error" class="ss-field-error">
+                                            <i class="fas fa-exclamation-circle text-xs" role="img" aria-label="Erro"></i>
+                                            <span>Informe o nome do produto.</span>
+                                        </p>
+                                    </div>
+
+                                    <div class="md:col-span-5 ss-field">
+                                        <label for="product-price" class="block text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1.5 font-montserrat">Preço (R$)</label>
+                                        <div class="relative">
+                                            <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-xs font-bold text-slate-500 dark:text-slate-400 font-montserrat">R$</span>
+                                            <input
+                                                type="number"
+                                                step="0.01"
+                                                min="0.01"
+                                                inputmode="decimal"
+                                                id="product-price"
+                                                name="product-price"
+                                                placeholder="0,00"
+                                                required
+                                                aria-invalid="false"
+                                                data-error="product-price-error"
+                                                class="date-select-item font-normal tabular-nums !pl-10"
+                                            >
+                                        </div>
+                                        <p id="product-price-error" class="ss-field-error">
+                                            <i class="fas fa-exclamation-circle text-xs" role="img" aria-label="Erro"></i>
+                                            <span>Informe um valor maior que zero.</span>
+                                        </p>
+                                    </div>
+
+                                    <div class="md:col-span-12">
+                                        <label for="product-desc" class="block text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1.5 font-montserrat">Descrição <span class="font-normal normal-case tracking-normal text-slate-400">(opcional)</span></label>
+                                        <textarea
+                                            id="product-desc"
+                                            name="product-desc"
+                                            rows="2"
+                                            placeholder="Descreva brevemente os entregáveis ou condições exibidos ao cliente no checkout..."
+                                            class="date-select-item font-normal resize-y"
+                                        ></textarea>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-slate-200/70 dark:border-white/10">
+                                    <span class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                                        <i class="fas fa-lock text-[11px]" aria-hidden="true"></i>
+                                        Checkout integrado via Mercado Pago
+                                    </span>
+                                    <button type="submit" id="submit-product-btn" class="btn-branded-black">
+                                        <i class="fas fa-plus text-[11px]" aria-hidden="true"></i>
+                                        <span>Criar Produto &amp; Link de Pagamento</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Products Table Card -->
+                        <div class="premium-card space-y-5">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div>
+                                    <h2 class="text-base font-black font-montserrat uppercase tracking-tight text-slate-900 dark:text-white">Produtos Criados</h2>
+                                    <p id="products-visible-count" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">Carregando catálogo...</p>
+                                </div>
+                                <div class="relative w-full sm:w-72">
+                                    <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400">
+                                        <i class="fas fa-search text-xs" aria-hidden="true"></i>
+                                    </span>
+                                    <label for="products-search" class="sr-only">Buscar produto</label>
+                                    <input
+                                        type="search"
+                                        id="products-search"
+                                        placeholder="Buscar produto ou descrição..."
+                                        class="date-select-item font-normal !py-2 !pl-9 !text-xs"
+                                    >
+                                </div>
+                            </div>
+
+                            <div tabindex="0" role="region" aria-labelledby="products-table-caption" class="ss-table-wrapper">
+                                <table class="ss-table">
+                                    <caption id="products-table-caption" class="sr-only">Produtos cadastrados na South Sea Store</caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Produto</th>
+                                            <th scope="col">Preço</th>
+                                            <th scope="col">Link Público</th>
+                                            <th scope="col" class="text-right">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="products-table-body">
+                                        <tr>
+                                            <td colspan="4" class="text-center py-10 text-slate-500 dark:text-slate-400">Carregando produtos...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Payments Tab Panel (no padding/bg on panel itself for hidden="until-found") -->
+                    <section id="section-pagamentos" role="tabpanel" aria-labelledby="tab-pagamentos" hidden="until-found">
+                        <div class="premium-card space-y-5">
+                            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                                <div>
+                                    <h2 class="text-base font-black font-montserrat uppercase tracking-tight text-slate-900 dark:text-white">Histórico de Pagamentos</h2>
+                                    <p id="payments-visible-count" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Transações sincronizadas com o servidor Mercado Pago.</p>
+                                </div>
+                                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full lg:w-auto">
+                                    <div class="relative flex-1 sm:w-64">
+                                        <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400">
+                                            <i class="fas fa-search text-xs" aria-hidden="true"></i>
+                                        </span>
+                                        <label for="payments-search" class="sr-only">Buscar pagamento por email, produto ou ID</label>
+                                        <input
+                                            type="search"
+                                            id="payments-search"
+                                            placeholder="Buscar por email, produto ou ID..."
+                                            class="date-select-item font-normal !py-2 !pl-9 !text-xs"
+                                        >
+                                    </div>
+                                    <label for="payments-status-filter" class="sr-only">Filtrar por status</label>
+                                    <select id="payments-status-filter" class="date-select-item !w-auto !py-2 !text-xs">
+                                        <option value="">Status: Todos</option>
+                                        <option value="approved">Aprovado</option>
+                                        <option value="pending">Pendente</option>
+                                        <option value="rejected">Rejeitado</option>
+                                    </select>
+                                    <button type="button" id="payments-refresh-btn" class="ss-icon-btn flex-shrink-0" title="Atualizar pagamentos" aria-label="Atualizar histórico de pagamentos">
+                                        <i class="fas fa-sync-alt text-xs" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div tabindex="0" role="region" aria-labelledby="payments-table-caption" class="ss-table-wrapper">
+                                <table class="ss-table">
+                                    <caption id="payments-table-caption" class="sr-only">Histórico de pagamentos do Mercado Pago</caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">ID</th>
+                                            <th scope="col">Data</th>
+                                            <th scope="col">Produto</th>
+                                            <th scope="col">Cliente / Email</th>
+                                            <th scope="col">Valor</th>
+                                            <th scope="col">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="payments-table-body">
+                                        <tr>
+                                            <td colspan="6" class="text-center py-10 text-slate-500 dark:text-slate-400">Carregando histórico de pagamentos...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+                </div>
             </div>
         </main>
     </div>
+
     <div id="modal-container"></div>
     <script type="module" src="auth.js"></script>
     <script type="module" src="store.js"></script>

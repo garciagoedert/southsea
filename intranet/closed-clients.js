@@ -169,7 +169,7 @@ function initUserFilter(config) {
 
 function renderUserList(config, searchTerm) {
     const list = document.getElementById(config.listId);
-    list.innerHTML = '';
+    list.replaceChildren();
     const lowerCaseSearchTerm = searchTerm.toLowerCase();
 
     // Add "All" option
@@ -238,7 +238,7 @@ function renderTags(config) {
     const placeholder = document.getElementById(config.placeholderId);
     const state = config.type === 'cs' ? selectedCs : selectedProd;
     
-    tagsContainer.innerHTML = '';
+    tagsContainer.replaceChildren();
     if (state.length === 0) {
         placeholder.classList.remove('hidden');
         return;
@@ -295,7 +295,7 @@ function updateServiceList(searchTerm = '') {
     const placeholder = document.getElementById('serviceFilterPlaceholder');
     const selectedArea = serviceAreaFilter.value;
     
-    list.innerHTML = '';
+    list.replaceChildren();
     if (!selectedArea) {
         container.dataset.enabled = "false";
         placeholder.textContent = 'Selecione uma área';
@@ -336,7 +336,7 @@ function removeService(service) {
 function renderServiceTags() {
     const tagsContainer = document.getElementById('serviceFilterTags');
     const placeholder = document.getElementById('serviceFilterPlaceholder');
-    tagsContainer.innerHTML = '';
+    tagsContainer.replaceChildren();
 
     if (selectedServices.length === 0) {
         if (serviceAreaFilter.value) placeholder.textContent = 'Todos';
@@ -401,7 +401,7 @@ function initColumnFilter() {
 
 function renderColumnList() {
     const list = document.getElementById('columnSelectList');
-    list.innerHTML = '';
+    list.replaceChildren();
     const columnOptions = [
         { id: 'all', name: 'Todas' },
         { id: 'new', name: 'Novos' },
@@ -449,7 +449,7 @@ function removeColumn(columnId) {
 function renderColumnTags() {
     const tagsContainer = document.getElementById('columnFilterTags');
     const placeholder = document.getElementById('columnFilterPlaceholder');
-    tagsContainer.innerHTML = '';
+    tagsContainer.replaceChildren();
 
     const columnNames = {
         'new': 'Novos',

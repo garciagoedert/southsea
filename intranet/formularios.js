@@ -137,7 +137,7 @@ const removeOption = (sectionId, fieldId, optionIndex) => {
 // --- RENDERING ---
 const renderBuilder = () => {
     formNameInput.value = formState.name;
-    sectionsContainer.innerHTML = '';
+    sectionsContainer.replaceChildren();
     formState.sections.forEach(section => {
         const sectionEl = document.createElement('div');
         sectionEl.className = 'p-4 border rounded-md bg-white shadow-sm section-item';
@@ -233,7 +233,7 @@ const renderBuilderField = (field, sectionId) => {
 };
 
 const renderPreview = () => {
-    previewContainer.innerHTML = '';
+    previewContainer.replaceChildren();
     if (formState.sections.length === 0) {
         previewContainer.innerHTML = '<p class="text-gray-500 text-center">A pré-visualização do seu formulário aparecerá aqui.</p>';
         previewNav.classList.add('hidden');
@@ -466,7 +466,7 @@ const openTagsModal = () => {
     
     const uniqueTags = allTags.filter((tag, index, self) => tag && self.indexOf(tag) === index);
 
-    tagsList.innerHTML = '';
+    tagsList.replaceChildren();
     if (uniqueTags.length === 0) {
         tagsList.innerHTML = '<p class="text-gray-500">Nenhuma tag encontrada neste formulário.</p>';
     } else {
@@ -586,7 +586,7 @@ async function loadForms() {
             return;
         }
 
-        formsList.innerHTML = '';
+        formsList.replaceChildren();
         snapshot.forEach(doc => {
             const form = doc.data();
             const formId = doc.id;

@@ -34,7 +34,7 @@ function setupMapsListener(userId) {
         const allMaps = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         const activeMaps = allMaps.filter(map => !map.isArchived);
 
-        mapsGrid.innerHTML = ''; // Clear existing maps
+        mapsGrid.replaceChildren(); // Clear existing maps
         if (activeMaps.length === 0) {
             mapsGrid.innerHTML = `<p class="text-gray-500 col-span-full text-center">Nenhum mapa mental encontrado. Crie um novo para começar!</p>`;
             return;

@@ -3,6 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <script>
+        (function () {
+            var stored = null;
+            try { stored = localStorage.getItem('color-scheme'); } catch (_) {}
+            var meta = document.querySelector('meta[name="color-scheme"]');
+            if (stored === 'dark' || stored === 'light') {
+                if (meta) meta.content = stored;
+            }
+            var isDark = stored === 'dark' || (!stored && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.classList.toggle('dark', isDark);
+            document.documentElement.classList.toggle('light', !isDark);
+        })();
+    </script>
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>South Sea - Kanban</title>
     <!-- Favicon -->
     <link rel="icon" href="https://www.southsea.com.br/newimag/Ellipse%209.svg">
@@ -17,7 +32,7 @@
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Font Awesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link rel="stylesheet" href="css/main.css">
     <!-- SortableJS for drag-and-drop -->
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
@@ -452,7 +467,7 @@
             }
 
             const openModal = () => {
-                kanbanColumnsContainer.innerHTML = ''; // Clear previous inputs
+                kanbanColumnsContainer.replaceChildren(); // Clear previous inputs
                 COLUMN_NAMES.forEach(name => {
                     kanbanColumnsContainer.appendChild(createColumnInput(name));
                 });
@@ -579,7 +594,7 @@
             if (sortableInstance) {
                 sortableInstance.destroy();
             }
-            messagesListContainer.innerHTML = '';
+            messagesListContainer.replaceChildren();
             const filteredMessages = quickMessages.filter(msg => msg.type === activeMessageType);
 
             if (filteredMessages.length === 0) {
@@ -680,7 +695,7 @@
 
         // --- RENDERING ---
         function renderBoard() {
-            kanbanBoard.innerHTML = ''; 
+            kanbanBoard.replaceChildren(); 
             const isMobile = window.innerWidth < 768;
 
             COLUMN_NAMES.forEach(status => {
@@ -1240,7 +1255,7 @@
 
         function populateTagsInModal() {
             const tagsContainer = document.getElementById('tagsContainer');
-            tagsContainer.innerHTML = ''; // Limpa para evitar duplicação
+            tagsContainer.replaceChildren(); // Limpa para evitar duplicação
             TAGS.forEach(tag => {
                 const checkboxContainer = document.createElement('div');
                 checkboxContainer.className = 'flex items-center';

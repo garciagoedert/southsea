@@ -70,7 +70,7 @@ function initializePage() {
     };
 
     const renderContents = (contentsToRender) => {
-        contentCardsContainer.innerHTML = '';
+        contentCardsContainer.replaceChildren();
         if (contentsToRender.length === 0) {
             contentCardsContainer.innerHTML = '<p class="col-span-full text-center text-gray-500">Nenhum conteúdo encontrado.</p>';
             return;

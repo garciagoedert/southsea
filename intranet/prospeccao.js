@@ -154,7 +154,7 @@ function setupProspectsListener() {
 
 // --- RENDERING ---
 function renderBoard() {
-    kanbanBoard.innerHTML = ''; 
+    kanbanBoard.replaceChildren(); 
     const isMobile = window.innerWidth < 768;
 
     COLUMN_NAMES.forEach(status => {
@@ -1091,7 +1091,7 @@ function populateUserFilter() {
     // Preserve checked state
     const currentlyChecked = Array.from(userFilterDropdown.querySelectorAll('input[type="checkbox"]:checked:not(#user-filter-all)')).map(input => input.value);
 
-    userFilterDropdown.innerHTML = ''; // Clear previous options
+    userFilterDropdown.replaceChildren(); // Clear previous options
 
     // --- "Select All" Option ---
     const allContainer = document.createElement('label');
@@ -1177,7 +1177,7 @@ function populateTags() {
 
 function populateTagsInModal() {
     const tagsContainer = document.getElementById('tagsContainer');
-    tagsContainer.innerHTML = ''; // Limpa para evitar duplicação
+    tagsContainer.replaceChildren(); // Limpa para evitar duplicação
     TAGS.forEach(tag => {
         const checkboxContainer = document.createElement('div');
         checkboxContainer.className = 'flex items-center';

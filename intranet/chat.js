@@ -115,7 +115,7 @@ function setupChatUpdateListener() {
 
 async function renderChatLists(groups, directMessages, currentUser) {
     // Renderiza grupos (síncrono)
-    groupList.innerHTML = '';
+    groupList.replaceChildren();
     groups.forEach(group => {
         renderGroupItem(group, group.id, currentUser);
     });
@@ -142,7 +142,7 @@ async function renderChatLists(groups, directMessages, currentUser) {
     }
 
     // Agora que o cache está populado, renderiza as DMs (síncrono)
-    directMessageList.innerHTML = '';
+    directMessageList.replaceChildren();
     directMessages.forEach(dm => {
         renderUserItem(dm, dm.id, currentUser);
     });
@@ -220,7 +220,7 @@ async function searchUser() {
     const searchTerm = userSearchInput.value.trim();
     const currentUser = JSON.parse(sessionStorage.getItem('currentUser'));
     if (!searchTerm || !currentUser) {
-        searchResultsContainer.innerHTML = '';
+        searchResultsContainer.replaceChildren();
         searchResultsContainer.classList.add('hidden');
         return;
     }
@@ -237,7 +237,7 @@ async function searchUser() {
     nameSnapshot.forEach(doc => foundUsers.set(doc.id, { id: doc.id, ...doc.data() }));
     emailSnapshot.forEach(doc => foundUsers.set(doc.id, { id: doc.id, ...doc.data() }));
 
-    searchResultsContainer.innerHTML = '';
+    searchResultsContainer.replaceChildren();
     if (foundUsers.size === 0) {
         searchResultsContainer.innerHTML = '<div class="p-2 text-gray-500">Nenhum usuário encontrado.</div>';
     } else {
@@ -272,7 +272,7 @@ async function searchUser() {
 // Popula os membros no modal de criação de grupo
 function populateGroupMembers(currentUser) {
     if (!currentUser) return;
-    groupMembersContainer.innerHTML = '';
+    groupMembersContainer.replaceChildren();
     allUsers.forEach(u => {
         if (u.id !== currentUser.id) {
             const memberElement = document.createElement('div');
@@ -332,7 +332,7 @@ async function loadMessages(chatId) {
 
     let isInitialLoad = true;
     onSnapshot(q, (snapshot) => {
-        chatMessages.innerHTML = '';
+        chatMessages.replaceChildren();
         snapshot.forEach(messageDoc => {
             const messageId = messageDoc.id;
             const message = messageDoc.data();
@@ -627,7 +627,7 @@ async function searchUserForViewAs() {
     const searchTerm = viewAsUserSearchInput.value.trim();
     const currentUser = JSON.parse(sessionStorage.getItem('currentUser'));
     if (!searchTerm || !currentUser) {
-        viewAsSearchResultsContainer.innerHTML = '';
+        viewAsSearchResultsContainer.replaceChildren();
         return;
     }
 
@@ -643,7 +643,7 @@ async function searchUserForViewAs() {
     nameSnapshot.forEach(doc => foundUsers.set(doc.id, { id: doc.id, ...doc.data() }));
     emailSnapshot.forEach(doc => foundUsers.set(doc.id, { id: doc.id, ...doc.data() }));
 
-    viewAsSearchResultsContainer.innerHTML = '';
+    viewAsSearchResultsContainer.replaceChildren();
     if (foundUsers.size === 0) {
         viewAsSearchResultsContainer.innerHTML = '<div class="p-2 text-gray-500">Nenhum usuário encontrado.</div>';
     } else {
@@ -685,9 +685,9 @@ function startViewingAs(user) {
 
 
     // Limpa a interface
-    groupList.innerHTML = '';
-    directMessageList.innerHTML = '';
-    chatMessages.innerHTML = '';
+    groupList.replaceChildren();
+    directMessageList.replaceChildren();
+    chatMessages.replaceChildren();
     chatTitle.textContent = `Visualizando como ${user.name}`;
     
     // Desabilita o input
@@ -699,7 +699,7 @@ function startViewingAs(user) {
     // Fecha o modal
     viewAsModal.classList.add('hidden');
     viewAsUserSearchInput.value = '';
-    viewAsSearchResultsContainer.innerHTML = '';
+    viewAsSearchResultsContainer.replaceChildren();
 }
 
 // Sai do modo "Ver como"
@@ -712,9 +712,9 @@ function exitViewingAs() {
     viewAsBanner.classList.remove('flex');
 
     // Limpa a interface
-    groupList.innerHTML = '';
-    directMessageList.innerHTML = '';
-    chatMessages.innerHTML = '';
+    groupList.replaceChildren();
+    directMessageList.replaceChildren();
+    chatMessages.replaceChildren();
     chatTitle.textContent = 'Selecione uma conversa';
 
     // Recarrega o chat com o usuário original (admin), reiniciando o listener

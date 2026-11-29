@@ -121,7 +121,7 @@ async function initializeCalendarPage(tasksCollectionRef, meetingsCollectionRef,
     };
 
     const populateUsers = () => {
-        taskAssigneeSelect.innerHTML = '';
+        taskAssigneeSelect.replaceChildren();
         systemUsers.forEach(user => {
             const option = document.createElement('option');
             option.value = user.email;
@@ -153,7 +153,7 @@ async function initializeCalendarPage(tasksCollectionRef, meetingsCollectionRef,
     };
 
     const renderCardSearchResults = (results) => {
-        taskLinkedCardResults.innerHTML = '';
+        taskLinkedCardResults.replaceChildren();
         if (results.length === 0) {
             taskLinkedCardResults.classList.add('hidden');
             return;
@@ -536,7 +536,7 @@ async function initializeCalendarPage(tasksCollectionRef, meetingsCollectionRef,
         // TODO: Criar uma função renderMeetingCardSearchResults ou generalizar a existente.
         // Por enquanto, para simplificar, vamos usar a mesma.
         const meetingResultsContainer = document.getElementById('meeting-linked-card-results');
-        meetingResultsContainer.innerHTML = '';
+        meetingResultsContainer.replaceChildren();
          results.forEach(prospect => {
             const div = document.createElement('div');
             div.className = 'p-2 hover:bg-gray-500 cursor-pointer';

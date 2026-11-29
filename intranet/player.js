@@ -107,7 +107,7 @@ async function loadUserProgress(courseId, userId) {
 
 function renderPlaylist(modules, completedLessons = []) {
     const playlistContainer = document.getElementById('playlist-container');
-    playlistContainer.innerHTML = '';
+    playlistContainer.replaceChildren();
     totalLessons = 0;
 
     if (!Array.isArray(modules)) {

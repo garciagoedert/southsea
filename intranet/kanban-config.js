@@ -54,7 +54,7 @@ function setupEditKanbanModalListeners(configId, initialConfig, onSave) {
     }
 
     const openModal = () => {
-        kanbanColumnsContainer.innerHTML = ''; // Clear previous inputs
+        kanbanColumnsContainer.replaceChildren(); // Clear previous inputs
         const { columnOrder, columns } = initialConfig;
         columnOrder.forEach(name => {
             const columnData = columns[name] || {};

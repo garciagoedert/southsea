@@ -3,6 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <script>
+        (function () {
+            var stored = null;
+            try { stored = localStorage.getItem('color-scheme'); } catch (_) {}
+            var meta = document.querySelector('meta[name="color-scheme"]');
+            if (stored === 'dark' || stored === 'light') {
+                if (meta) meta.content = stored;
+            }
+            var isDark = stored === 'dark' || (!stored && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.classList.toggle('dark', isDark);
+            document.documentElement.classList.toggle('light', !isDark);
+        })();
+    </script>
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>South Sea - Marketing</title>
     <!-- Favicon -->
     <link rel="icon" href="https://www.southsea.com.br/newimag/Ellipse%209.svg">
@@ -17,7 +32,7 @@
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Font Awesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link rel="stylesheet" href="css/main.css">
 
     <style>
@@ -31,22 +46,21 @@
             font-weight: 700;
         }
         /* Custom scrollbar for template preview */
-        .template-preview::-webkit-scrollbar {
-            width: 8px;
+        .template-preview {
+            --mk-scrollbar-thumb: #64748b;
+            --mk-scrollbar-track: #f1f5f9;
+            scrollbar-width: thin;
+            scrollbar-color: var(--mk-scrollbar-thumb) var(--mk-scrollbar-track);
         }
-        .template-preview::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 10px;
+        .dark .template-preview {
+            --mk-scrollbar-thumb: #64748b;
+            --mk-scrollbar-track: #1e293b;
         }
-        .dark .template-preview::-webkit-scrollbar-track {
-            background: #2d3748; /* gray-800 */
-        }
-        .template-preview::-webkit-scrollbar-thumb {
-            background: #888;
-            border-radius: 10px;
-        }
-        .template-preview::-webkit-scrollbar-thumb:hover {
-            background: #555;
+        @supports not (scrollbar-color: auto) {
+            .template-preview { scrollbar-width: auto; }
+            .template-preview::-webkit-scrollbar { width: 8px; }
+            .template-preview::-webkit-scrollbar-track { background: var(--mk-scrollbar-track); border-radius: 10px; }
+            .template-preview::-webkit-scrollbar-thumb { background: var(--mk-scrollbar-thumb); border-radius: 10px; }
         }
     </style>
 </head>

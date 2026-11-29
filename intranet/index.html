@@ -1,107 +1,130 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Análise - South Sea Kanban</title>
-    <!-- Favicon -->
+    <meta name="color-scheme" content="light dark">
+    <script>
+        (function () {
+            var stored = null;
+            try { stored = localStorage.getItem('color-scheme'); } catch (_) {}
+            var meta = document.querySelector('meta[name="color-scheme"]');
+            if (stored === 'dark' || stored === 'light') {
+                if (meta) meta.content = stored;
+            }
+            var isDark = stored === 'dark' || (!stored && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.classList.toggle('dark', isDark);
+            document.documentElement.classList.toggle('light', !isDark);
+        })();
+    </script>
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Análise - South Sea Intranet</title>
     <link rel="icon" href="https://www.southsea.com.br/newimag/Ellipse%209.svg">
-    
+
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        // Configure Tailwind CSS for dark mode
         tailwind.config = {
             darkMode: 'class',
-        }
+        };
     </script>
+
     <!-- Google Fonts: Montserrat & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Font Awesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Main Custom CSS -->
-    <link rel="stylesheet" href="css/main.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome (with SRI) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+
+    <!-- Main Design System CSS -->
+    <link rel="stylesheet" href="css/main.css?v=2">
+
     <!-- Chart.js CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-    <style>
-        /* Custom Styles */
-        body {
-            font-family: 'Inter', sans-serif;
-        }
-        h1, h2, h3, h4, h5, h6 {
-            font-family: 'Montserrat', sans-serif;
-            font-weight: 700;
-        }
-    </style>
 </head>
-<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200">
+<body class="min-h-screen">
 
-    <div class="flex h-screen">
+    <div class="flex min-h-screen">
         <div id="sidebar-container"></div>
-        
+
         <!-- Backdrop for mobile sidebar -->
-        <div id="sidebar-backdrop" class="fixed inset-0 bg-black/50 z-30 hidden"></div>
+        <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
 
         <!-- Main Content -->
-        <main id="main-content" class="flex-1 flex flex-col h-screen transition-all duration-300 ease-in-out">
+        <main id="main-content" class="flex-1 flex flex-col min-h-screen min-w-0">
             <div id="header-container"></div>
 
             <!-- Board Content -->
-            <div class="p-4 md:p-6 lg:p-8 flex flex-col overflow-y-auto custom-scrollbar">
-                <div id="date-filter-section" class="flex items-center gap-4 mb-6">
-                    <div class="flex-grow"></div>
-                    <!-- Button will be injected here or in dashboard template -->
-                </div>
-
+            <div class="p-4 sm:p-6 lg:p-8 flex-1 flex flex-col max-w-[1440px] w-full mx-auto">
                 <div id="dashboard-content" class="flex-grow flex flex-col">
-                    <!-- O conteúdo do dashboard será renderizado aqui pelo analysis.js -->
-                    <div class="flex items-center justify-center h-full">
-                    <p class="text-xl text-gray-400">Carregando dados de análise...</p>
+                    <!-- Skeleton state while auth & data load -->
+                    <div class="space-y-8 animate-pulse" aria-busy="true" aria-label="Carregando painel">
+                        <div class="flex flex-wrap justify-between items-center gap-4">
+                            <div class="space-y-2">
+                                <div class="ss-skeleton h-3 w-32"></div>
+                                <div class="ss-skeleton h-9 w-64"></div>
+                            </div>
+                            <div class="flex gap-3">
+                                <div class="ss-skeleton h-10 w-44 rounded-full"></div>
+                                <div class="ss-skeleton h-10 w-36 rounded-full"></div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                            <div class="ss-skeleton h-28 rounded-2xl"></div>
+                            <div class="ss-skeleton h-28 rounded-2xl"></div>
+                            <div class="ss-skeleton h-28 rounded-2xl"></div>
+                            <div class="ss-skeleton h-28 rounded-2xl"></div>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div class="ss-skeleton h-72 rounded-2xl"></div>
+                            <div class="ss-skeleton h-72 rounded-2xl"></div>
+                        </div>
                     </div>
                 </div>
             </div>
         </main>
     </div>
 
-    <!-- Date Filter Modal -->
-    <div id="dateFilterModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-        <div class="date-modal-content w-full max-w-md rounded-3xl p-8 transform transition-all">
-            <div class="flex items-center justify-between mb-8">
-                <h3 class="text-xl font-black font-montserrat uppercase tracking-tight italic">Filtrar Período</h3>
-                <button id="closeDateModal" class="text-gray-400 hover:text-black dark:hover:text-white transition-colors">
-                    <i class="fas fa-times fa-lg"></i>
+    <!-- Native Date Filter Dialog -->
+    <dialog id="dateFilterModal" class="ss-dialog w-full max-w-md" closedby="any" aria-labelledby="dateFilterModalTitle">
+        <div class="p-6 sm:p-8 space-y-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400 font-montserrat block">Período de Análise</span>
+                    <h3 id="dateFilterModalTitle" class="text-xl font-black font-montserrat uppercase tracking-tight">Filtrar Período</h3>
+                </div>
+                <button type="button" id="closeDateModal" class="ss-icon-btn" aria-label="Fechar filtro de período">
+                    <i class="fas fa-times text-sm" aria-hidden="true"></i>
                 </button>
             </div>
-            
-            <div class="space-y-6">
+
+            <div class="space-y-4">
                 <div>
-                    <label class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block font-montserrat">Selecione o Mês</label>
+                    <label for="month-select" class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5 block font-montserrat">Mês</label>
                     <select id="month-select" class="date-select-item"></select>
                 </div>
                 <div>
-                    <label class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block font-montserrat">Selecione o Ano</label>
+                    <label for="year-select" class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5 block font-montserrat">Ano</label>
                     <select id="year-select" class="date-select-item"></select>
                 </div>
-                
-                <button id="apply-date-filter" class="btn-branded-black w-full mt-4 justify-center flex items-center gap-2">
-                    <i class="fas fa-check"></i> Aplicar Filtro
+
+                <button type="button" id="apply-date-filter" class="btn-branded-black w-full mt-2 py-3">
+                    <i class="fas fa-check" aria-hidden="true"></i>
+                    <span>Aplicar Filtro</span>
                 </button>
             </div>
         </div>
-    </div>
+    </dialog>
 
     <script type="module">
         import { loadComponents, setupUIListeners } from './common-ui.js';
-        import './index.js'; // Import to execute the analysis script
+        import './index.js';
 
         document.addEventListener('DOMContentLoaded', () => {
             loadComponents(() => {
-                // This function is called after components are loaded
                 document.getElementById('addProspectBtnHeader')?.remove();
-                setupUIListeners(); // Setup common listeners like the sidebar toggle
+                setupUIListeners();
             });
         });
     </script>

@@ -186,7 +186,7 @@ async function loadClients(userRole) {
 
 // --- RENDERING ---
 function renderTableView(clients) {
-    tableViewContainer.innerHTML = '';
+    tableViewContainer.replaceChildren();
     viewConfig.groups.forEach(group => {
         const groupEl = renderGroup(group, clients);
         tableViewContainer.appendChild(groupEl);
@@ -512,7 +512,7 @@ function handleStatusClick(cell, clientId, columnId) {
         return;
     }
 
-    cell.innerHTML = '';
+    cell.replaceChildren();
     cell.appendChild(editElement);
     editElement.focus();
 
@@ -531,8 +531,13 @@ function handleStatusClick(cell, clientId, columnId) {
 
     if (editElement.tagName === 'INPUT') {
         editElement.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') handleUpdate();
-            else if (e.key === 'Escape') renderTableView(allClients);
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (e.isComposing || e.keyCode === 229) return;
+                handleUpdate();
+            } else if (e.key === 'Escape') {
+                renderTableView(allClients);
+            }
         });
     } else {
         editElement.addEventListener('change', handleUpdate);
@@ -584,7 +589,7 @@ function handleTextClick(cell, clientId, columnId) {
     const commentButton = cellContainer.querySelector('.open-comments-btn, .open-central-comments-btn');
     
     // Clear the container but save the comment button
-    cellContainer.innerHTML = '';
+    cellContainer.replaceChildren();
     cellContainer.appendChild(editElement);
     if (commentButton) {
         cellContainer.appendChild(commentButton);
@@ -603,6 +608,7 @@ function handleTextClick(cell, clientId, columnId) {
     editElement.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
             e.preventDefault(); // Prevent form submission if any
+            if (e.isComposing || e.keyCode === 229) return;
             handleUpdate();
         } else if (e.key === 'Escape') {
             renderTableView(allClients);
@@ -682,7 +688,7 @@ function openFilterPopup(anchorElement, columnId) {
     if (!column) return;
 
     titleEl.textContent = `Filtrar por ${column.title}`;
-    contentEl.innerHTML = '';
+    contentEl.replaceChildren();
 
     if (column.type === 'select' || column.type === 'user') {
         const options = (column.type === 'user')
@@ -709,7 +715,7 @@ function openFilterPopup(anchorElement, columnId) {
         const input = contentEl.querySelector('#text-filter-input');
 
         const renderTags = () => {
-            tagsContainer.innerHTML = '';
+            tagsContainer.replaceChildren();
             const currentValues = activeFilters[columnId] || [];
             currentValues.forEach(tagText => {
                 const tag = document.createElement('div');
@@ -745,6 +751,7 @@ function openFilterPopup(anchorElement, columnId) {
         input.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
+                if (e.isComposing || e.keyCode === 229) return;
                 addTag();
             }
         });
@@ -846,7 +853,7 @@ function openOptionsModal(columnId) {
     if (!column) return;
 
     titleEl.textContent = `Editar Opções: ${column.title}`;
-    optionsListEl.innerHTML = '';
+    optionsListEl.replaceChildren();
 
     const renderOption = (option = {}) => {
         const optionEl = document.createElement('div');
@@ -1048,8 +1055,8 @@ function openConfigModal() {
     const modal = document.getElementById('config-view-modal');
     const groupList = document.getElementById('group-config-list');
     const columnList = document.getElementById('column-config-list');
-    groupList.innerHTML = '';
-    columnList.innerHTML = '';
+    groupList.replaceChildren();
+    columnList.replaceChildren();
 
     // Populate Groups
     viewConfig.groups.forEach(group => {
@@ -1509,7 +1516,7 @@ async function openCentralCommentsModal(clientId) {
     commentsListEl.innerHTML = `<p class="text-gray-500">Carregando comentários...</p>`;
 
     // Popula o seletor de células
-    cellSelect.innerHTML = '';
+    cellSelect.replaceChildren();
     viewConfig.columns.forEach(col => {
         const option = document.createElement('option');
         option.value = col.id;
@@ -1532,7 +1539,7 @@ async function openCentralCommentsModal(clientId) {
     allComments.sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
 
     const renderComments = (filter = 'all') => {
-        commentsListEl.innerHTML = '';
+        commentsListEl.replaceChildren();
         const filteredComments = allComments.filter(c => filter === 'all' || c.status === filter);
 
         if (filteredComments.length === 0) {

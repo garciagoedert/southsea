@@ -1,14 +1,258 @@
+const COLOR_SCHEME_KEY = 'color-scheme';
+const SIDEBAR_COLLAPSED_KEY = 'ss-sidebar-collapsed';
+const DESKTOP_SIDEBAR_QUERY = '(min-width: 1024px)';
+
+function ensureColorSchemeMeta() {
+    let meta = document.querySelector('meta[name="color-scheme"]');
+    if (!meta) {
+        meta = document.createElement('meta');
+        meta.name = 'color-scheme';
+        meta.content = 'light dark';
+        document.head.appendChild(meta);
+    }
+    return meta;
+}
+
+function getSystemScheme() {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function getStoredColorScheme() {
+    try {
+        const stored = localStorage.getItem(COLOR_SCHEME_KEY);
+        return stored === 'dark' || stored === 'light' ? stored : null;
+    } catch (_) {
+        return null;
+    }
+}
+
+function getEffectiveTheme() {
+    return getStoredColorScheme() || getSystemScheme();
+}
+
 function applyTheme(theme) {
     const html = document.documentElement;
     const toggleDot = document.getElementById('theme-toggle-dot');
+    const meta = ensureColorSchemeMeta();
 
-    if (theme === 'dark') {
-        html.classList.add('dark');
-        if (toggleDot) toggleDot.style.transform = 'translateX(1.5rem)';
-    } else {
-        html.classList.remove('dark');
-        if (toggleDot) toggleDot.style.transform = 'translateX(0)';
+    const explicit = theme === 'dark' || theme === 'light' ? theme : null;
+    meta.content = explicit || 'light dark';
+
+    const effective = explicit || getSystemScheme();
+    html.classList.toggle('dark', effective === 'dark');
+    html.classList.toggle('light', effective === 'light');
+
+    if (toggleDot) {
+        toggleDot.style.transform = effective === 'dark' ? 'translateX(1.5rem)' : 'translateX(0)';
     }
+
+    window.dispatchEvent(new CustomEvent('ss-theme-change', { detail: { theme: effective } }));
+}
+
+function toggleColorScheme() {
+    const currentRendered = getEffectiveTheme();
+    const target = currentRendered === 'dark' ? 'light' : 'dark';
+    const system = getSystemScheme();
+
+    try {
+        if (target !== system) {
+            localStorage.setItem(COLOR_SCHEME_KEY, target);
+        } else {
+            localStorage.removeItem(COLOR_SCHEME_KEY);
+        }
+    } catch (_) {
+        // Ignore storage restrictions; still apply theme in memory
+    }
+
+    applyTheme(target !== system ? target : 'system');
+
+    try {
+        const currentUserStr = sessionStorage.getItem('currentUser');
+        if (currentUserStr) {
+            const currentUser = JSON.parse(currentUserStr);
+            currentUser.theme = target;
+            sessionStorage.setItem('currentUser', JSON.stringify(currentUser));
+        }
+    } catch (_) {
+        // Ignore sessionStorage parse errors
+    }
+
+    return target;
+}
+
+let themeListenersInitialized = false;
+function initThemeSyncListeners() {
+    if (themeListenersInitialized) return;
+    themeListenersInitialized = true;
+
+    window.addEventListener('storage', (event) => {
+        if (event.key === COLOR_SCHEME_KEY) {
+            applyTheme(getStoredColorScheme() || 'system');
+        }
+    });
+
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        if (!getStoredColorScheme()) {
+            applyTheme('system');
+        }
+    });
+}
+
+// --- NATIVE <dialog> TOP-LAYER HELPERS ---
+let supportsDisplayTransition;
+function canTransitionDisplay() {
+    if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+    if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+        return false;
+    }
+    const probe = document.createElement('div');
+    probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+    document.body.appendChild(probe);
+    getComputedStyle(probe).display;
+    probe.style.display = 'none';
+    supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+    probe.remove();
+    return supportsDisplayTransition;
+}
+
+function supportsTopLayerExit() {
+    return Boolean(window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay());
+}
+
+async function closeTopLayer(element) {
+    if (!element) return;
+    if (typeof element.close === 'function' && !element.open) return;
+
+    if (!supportsTopLayerExit()) {
+        element.setAttribute('data-closing', '');
+        const animations = element.getAnimations({ subtree: true });
+        if (animations.length > 0) {
+            await Promise.race([
+                Promise.allSettled(animations.map((a) => a.finished)),
+                new Promise((resolve) => setTimeout(resolve, 600)),
+            ]);
+        }
+        if (!element.hasAttribute('data-closing')) return;
+        element.removeAttribute('data-closing');
+    }
+
+    if (typeof element.close === 'function') {
+        if (element.open) element.close();
+    } else {
+        element.classList.add('hidden');
+        element.classList.remove('flex');
+    }
+}
+
+function setupDialogLightDismiss(dialog) {
+    if (!dialog || dialog.dataset.ssLightDismissBound === '1') return;
+    dialog.dataset.ssLightDismissBound = '1';
+
+    dialog.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        closeTopLayer(dialog);
+    });
+
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+        dialog.addEventListener('click', (event) => {
+            if (event.target !== dialog) return;
+            const rect = dialog.getBoundingClientRect();
+            const isDialogContent = (
+                rect.top <= event.clientY &&
+                event.clientY <= rect.top + rect.height &&
+                rect.left <= event.clientX &&
+                event.clientX <= rect.left + rect.width
+            );
+            if (isDialogContent) return;
+            closeTopLayer(dialog);
+        });
+    }
+}
+
+function openDialog(dialog) {
+    if (!dialog) return;
+    dialog.removeAttribute('data-closing');
+    if (typeof dialog.showModal === 'function') {
+        setupDialogLightDismiss(dialog);
+        if (!dialog.open) dialog.showModal();
+    } else {
+        dialog.classList.remove('hidden');
+        dialog.classList.add('flex');
+    }
+}
+
+function setupSidebarController() {
+    const sidebar = document.getElementById('sidebar');
+    const menuToggle = document.getElementById('menu-toggle');
+    const sidebarCloseBtn = document.getElementById('sidebar-close-btn');
+    const backdrop = document.getElementById('sidebar-backdrop');
+
+    if (!sidebar || !menuToggle || !backdrop) return;
+    if (sidebar.dataset.ssSidebarBound === '1') return;
+    sidebar.dataset.ssSidebarBound = '1';
+
+    const desktopMql = window.matchMedia(DESKTOP_SIDEBAR_QUERY);
+
+    const setSidebarOpen = (isOpen, { persistDesktop = false } = {}) => {
+        const isDesktop = desktopMql.matches;
+        if (isDesktop) {
+            document.body.classList.toggle('ss-sidebar-open', isOpen);
+            sidebar.classList.toggle('-translate-x-full', !isOpen);
+            backdrop.classList.add('hidden');
+            menuToggle.setAttribute('aria-expanded', String(isOpen));
+            if (persistDesktop) {
+                try {
+                    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(!isOpen));
+                } catch (_) {}
+            }
+        } else {
+            document.body.classList.remove('ss-sidebar-open');
+            sidebar.classList.toggle('-translate-x-full', !isOpen);
+            backdrop.classList.toggle('hidden', !isOpen);
+            menuToggle.setAttribute('aria-expanded', String(isOpen));
+        }
+    };
+
+    const isCurrentlyOpen = () => {
+        if (desktopMql.matches) {
+            return document.body.classList.contains('ss-sidebar-open');
+        }
+        return !sidebar.classList.contains('-translate-x-full');
+    };
+
+    const applyInitialState = () => {
+        if (desktopMql.matches) {
+            let collapsed = false;
+            try {
+                collapsed = localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
+            } catch (_) {}
+            setSidebarOpen(!collapsed);
+        } else {
+            setSidebarOpen(false);
+        }
+    };
+
+    applyInitialState();
+
+    menuToggle.addEventListener('click', () => {
+        setSidebarOpen(!isCurrentlyOpen(), { persistDesktop: desktopMql.matches });
+    });
+
+    sidebarCloseBtn?.addEventListener('click', () => {
+        setSidebarOpen(false, { persistDesktop: desktopMql.matches });
+    });
+
+    backdrop.addEventListener('click', () => {
+        setSidebarOpen(false);
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !desktopMql.matches && isCurrentlyOpen()) {
+            setSidebarOpen(false);
+        }
+    });
+
+    desktopMql.addEventListener('change', applyInitialState);
 }
 
 function setupUIListeners(handlers = {}) {
@@ -21,43 +265,28 @@ function setupUIListeners(handlers = {}) {
         closeImportModal,
         handleImport,
         applyFilters,
-        resetFilters, // Add resetFilters to destructuring
+        resetFilters,
         openQuickMessagesModal
     } = handlers;
 
-    // Sidebar toggle
-    const sidebar = document.getElementById('sidebar');
-    const mainContent = document.getElementById('main-content');
-    const menuToggle = document.getElementById('menu-toggle');
-    const sidebarCloseBtn = document.getElementById('sidebar-close-btn');
-    const backdrop = document.getElementById('sidebar-backdrop');
-
-    if (sidebar && menuToggle && sidebarCloseBtn && backdrop) {
-        const toggleSidebar = () => {
-            const isHidden = sidebar.classList.contains('-translate-x-full');
-            if (isHidden) {
-                sidebar.classList.remove('-translate-x-full');
-                backdrop.classList.remove('hidden');
-                if (window.innerWidth >= 768) {
-                    mainContent.classList.add('md:ml-64');
-                }
-            } else {
-                sidebar.classList.add('-translate-x-full');
-                backdrop.classList.add('hidden');
-                if (window.innerWidth >= 768) {
-                    mainContent.classList.remove('md:ml-64');
-                }
-            }
-        };
-        menuToggle.addEventListener('click', toggleSidebar);
-        sidebarCloseBtn.addEventListener('click', toggleSidebar);
-        backdrop.addEventListener('click', toggleSidebar);
-    }
+    setupSidebarController();
 
     // Modal Buttons (only if they exist on the page)
     if (openFormModal) document.getElementById('addProspectBtnHeader')?.addEventListener('click', () => openFormModal());
-    if (exportData) document.getElementById('exportBtnSidebar')?.addEventListener('click', exportData);
-    if (openImportModal) document.getElementById('importBtnSidebar')?.addEventListener('click', openImportModal);
+    if (exportData) {
+        document.getElementById('exportBtnSidebar')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            exportData();
+        });
+    }
+    if (openImportModal) {
+        document.getElementById('importBtnSidebar')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openImportModal();
+        });
+    }
     if (openQuickMessagesModal) document.getElementById('quickMessagesBtn')?.addEventListener('click', openQuickMessagesModal);
 
     // Form and Modal controls (only if they exist on the page)
@@ -79,12 +308,11 @@ function setupUIListeners(handlers = {}) {
     if (applyFilters) {
         document.getElementById('searchInput')?.addEventListener('keyup', applyFilters);
         document.getElementById('priorityFilter')?.addEventListener('change', applyFilters);
-        document.getElementById('tagFilter')?.addEventListener('change', applyFilters); // Added for consistency
-        document.getElementById('userFilter')?.addEventListener('change', applyFilters); // Added for new filter
+        document.getElementById('tagFilter')?.addEventListener('change', applyFilters);
+        document.getElementById('userFilter')?.addEventListener('change', applyFilters);
 
         const resetFiltersBtn = document.getElementById('resetFiltersBtn');
         if (resetFiltersBtn) {
-            // If a custom reset function is provided, use it. Otherwise, use the default.
             if (resetFilters) {
                 resetFiltersBtn.addEventListener('click', resetFilters);
             } else {
@@ -109,58 +337,39 @@ function setupUIListeners(handlers = {}) {
 }
 
 function setupModalCloseListeners(handlers = {}) {
-    console.log('Setting up modal close listeners...');
     const { closeFormModal, closeImportModal, closeConfirmModal } = handlers;
 
     const formModal = document.getElementById('formModal');
     const importModal = document.getElementById('importModal');
     const confirmModal = document.getElementById('confirmModal');
 
-    // Close on Escape key
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
-            console.log('Escape key pressed.');
             if (formModal && !formModal.classList.contains('hidden') && closeFormModal) {
-                console.log('Closing form modal via Escape.');
                 closeFormModal();
             }
             if (importModal && !importModal.classList.contains('hidden') && closeImportModal) {
-                console.log('Closing import modal via Escape.');
                 closeImportModal();
             }
-            if (confirmModal && !confirmModal.classList.contains('hidden') && closeConfirmModal) {
-                console.log('Closing confirm modal via Escape.');
+            if (confirmModal && !confirmModal.open && !confirmModal.classList.contains('hidden') && closeConfirmModal) {
                 closeConfirmModal();
             }
         }
     });
 
-    // Close on backdrop click
     if (formModal && closeFormModal) {
         formModal.addEventListener('click', (event) => {
-            console.log('Form modal clicked. Target:', event.target);
-            if (event.target === formModal) {
-                console.log('Backdrop clicked, closing form modal.');
-                closeFormModal();
-            }
+            if (event.target === formModal) closeFormModal();
         });
     }
     if (importModal && closeImportModal) {
         importModal.addEventListener('click', (event) => {
-            console.log('Import modal clicked. Target:', event.target);
-            if (event.target === importModal) {
-                console.log('Backdrop clicked, closing import modal.');
-                closeImportModal();
-            }
+            if (event.target === importModal) closeImportModal();
         });
     }
-    if (confirmModal && closeConfirmModal) {
+    if (confirmModal && closeConfirmModal && typeof confirmModal.showModal !== 'function') {
         confirmModal.addEventListener('click', (event) => {
-            console.log('Confirm modal clicked. Target:', event.target);
-            if (event.target === confirmModal) {
-                console.log('Backdrop clicked, closing confirm modal.');
-                closeConfirmModal();
-            }
+            if (event.target === confirmModal) closeConfirmModal();
         });
     }
 }
@@ -461,25 +670,50 @@ async function loadComponents(pageSpecificSetup) {
             }
         }
 
-        // Set active link in sidebar
+        // Set active link in sidebar and update header context
         const sidebarLinks = sidebarContainer.querySelectorAll('nav a');
+        let activeLinkEl = null;
         sidebarLinks.forEach(link => {
-            const linkPage = link.getAttribute('href').split('/').pop();
-            // Remove active class from all first (defensive)
+            const href = link.getAttribute('href') || '';
+            const linkPage = href.split('/').pop();
             link.classList.remove('active');
             
             if (linkPage === currentPage) {
                 link.classList.add('active');
+                activeLinkEl = link;
 
                 if (linkPage === 'prospeccao.html') {
                     const prospectActions = document.getElementById('prospect-actions');
-                    if(prospectActions) {
+                    if (prospectActions) {
                         prospectActions.classList.remove('hidden');
                         prospectActions.classList.add('flex');
                     }
                 }
             }
         });
+
+        const headerPageTitle = document.getElementById('header-page-title');
+        const headerPageSection = document.getElementById('header-page-section');
+        if (headerPageTitle) {
+            const linkLabel = activeLinkEl?.querySelector('span:last-child')?.textContent?.trim()
+                || activeLinkEl?.textContent?.trim()
+                || document.title.replace(/\s*[-|].*$/, '').trim()
+                || 'Início';
+            headerPageTitle.textContent = linkLabel;
+        }
+        if (headerPageSection) {
+            const categoryTitle = activeLinkEl?.closest('.sidebar-category')?.querySelector('.category-title')?.textContent?.trim();
+            headerPageSection.textContent = categoryTitle || 'Intranet';
+        }
+
+        // Bind header theme toggle
+        const headerThemeToggle = document.getElementById('header-theme-toggle');
+        if (headerThemeToggle && headerThemeToggle.dataset.ssBound !== '1') {
+            headerThemeToggle.dataset.ssBound = '1';
+            headerThemeToggle.addEventListener('click', () => {
+                toggleColorScheme();
+            });
+        }
 
         // Show/hide elements based on page and user role
         if (userRole) {
@@ -596,13 +830,28 @@ async function loadComponents(pageSpecificSetup) {
             pageSpecificSetup();
         }
 
+        // Ensure sidebar controller is initialized even on pages that don't invoke setupUIListeners directly
+        setupSidebarController();
+
         updateUserProfilePicture();
 
-        // Apply theme based on user preference
-        const currentUserStr = sessionStorage.getItem('currentUser');
-        if (currentUserStr) {
-            const currentUser = JSON.parse(currentUserStr);
-            applyTheme(currentUser.theme || 'dark');
+        // Sync color-scheme preference (explicit localStorage override -> user profile -> system)
+        initThemeSyncListeners();
+        const storedScheme = getStoredColorScheme();
+        if (storedScheme) {
+            applyTheme(storedScheme);
+        } else {
+            const currentUserStr = sessionStorage.getItem('currentUser');
+            if (currentUserStr) {
+                const currentUser = JSON.parse(currentUserStr);
+                if (currentUser.theme === 'dark' || currentUser.theme === 'light') {
+                    applyTheme(currentUser.theme);
+                } else {
+                    applyTheme('system');
+                }
+            } else {
+                applyTheme('system');
+            }
         }
 
         // Inicia o listener de notificações de chat
@@ -624,7 +873,7 @@ function showConfirmationModal(message, confirmText = 'Confirmar', cancelText = 
 
         if (!modal || !messageEl || !confirmBtn || !cancelBtn) {
             console.error('Confirmation modal elements not found!');
-            resolve(false); // Resolve with false if modal is broken
+            resolve(false);
             return;
         }
 
@@ -632,56 +881,39 @@ function showConfirmationModal(message, confirmText = 'Confirmar', cancelText = 
         confirmBtn.textContent = confirmText;
         cancelBtn.textContent = cancelText;
 
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-
-        // --- Event Handlers ---
-        const onConfirm = () => {
-            cleanup();
-            resolve(true);
+        let settled = false;
+        const finish = async (result) => {
+            if (settled) return;
+            settled = true;
+            newConfirmBtn.removeEventListener('click', onConfirm);
+            newCancelBtn.removeEventListener('click', onCancel);
+            modal.removeEventListener('close', onDialogClose);
+            await closeTopLayer(modal);
+            resolve(result);
         };
 
-        const onCancel = () => {
-            cleanup();
+        const onConfirm = () => finish(true);
+        const onCancel = () => finish(false);
+        const onDialogClose = () => {
+            if (settled) return;
+            settled = true;
+            newConfirmBtn.removeEventListener('click', onConfirm);
+            newCancelBtn.removeEventListener('click', onCancel);
+            modal.removeEventListener('close', onDialogClose);
             resolve(false);
         };
 
-        const onBackdropClick = (event) => {
-            if (event.target === modal) {
-                onCancel();
-            }
-        };
-
-        const onKeydown = (event) => {
-            if (event.key === 'Escape') {
-                onCancel();
-            }
-        };
-
-        // --- Cleanup and Event Listener Removal ---
-        const cleanup = () => {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            
-            // Remove specific listeners
-            newConfirmBtn.removeEventListener('click', onConfirm);
-            newCancelBtn.removeEventListener('click', onCancel);
-            modal.removeEventListener('click', onBackdropClick);
-            document.removeEventListener('keydown', onKeydown);
-        };
-
-        // Clone and replace buttons to ensure old event listeners are removed
         const newConfirmBtn = confirmBtn.cloneNode(true);
         confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn);
-        
+
         const newCancelBtn = cancelBtn.cloneNode(true);
         cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
 
-        // Attach new listeners
         newConfirmBtn.addEventListener('click', onConfirm);
         newCancelBtn.addEventListener('click', onCancel);
-        modal.addEventListener('click', onBackdropClick);
-        document.addEventListener('keydown', onKeydown);
+        modal.addEventListener('close', onDialogClose);
+
+        openDialog(modal);
     });
 }
 
@@ -690,13 +922,13 @@ function updateUserProfilePicture() {
     if (!currentUserStr) return;
 
     const currentUser = JSON.parse(currentUserStr);
+    const storedPic = localStorage.getItem(`profilePic_${currentUser.email}`);
+    const profilePicture = storedPic || currentUser.profilePicture;
+
     const sidebarUserAvatar = document.getElementById('sidebar-user-avatar');
     const sidebarUserIcon = sidebarUserAvatar ? sidebarUserAvatar.previousElementSibling : null;
 
     if (sidebarUserAvatar && sidebarUserIcon) {
-        const storedPic = localStorage.getItem(`profilePic_${currentUser.email}`);
-        const profilePicture = storedPic || currentUser.profilePicture;
-
         if (profilePicture) {
             sidebarUserAvatar.src = profilePicture;
             sidebarUserAvatar.classList.remove('hidden');
@@ -704,6 +936,40 @@ function updateUserProfilePicture() {
         } else {
             sidebarUserAvatar.classList.add('hidden');
             sidebarUserIcon.classList.remove('hidden');
+        }
+    }
+
+    // Update header profile pill
+    const headerAvatar = document.getElementById('header-user-avatar');
+    const headerInitials = document.getElementById('header-user-initials');
+    const headerName = document.getElementById('header-user-name');
+    const headerRole = document.getElementById('header-user-role');
+
+    const displayName = currentUser.name || currentUser.email || 'Usuário';
+    if (headerName) headerName.textContent = displayName.split(' ')[0];
+    if (headerRole) {
+        const roleLabels = {
+            admin: 'Admin',
+            bdr: 'BDR',
+            bdr_supervisor: 'Líder BDR',
+            closer: 'Closer',
+            cs: 'CS',
+            producao: 'Produção'
+        };
+        headerRole.textContent = roleLabels[currentUser.role] || currentUser.role || 'Membro';
+    }
+    if (headerInitials) {
+        const parts = displayName.trim().split(/\s+/);
+        headerInitials.textContent = ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'SS';
+    }
+    if (headerAvatar && headerInitials) {
+        if (profilePicture) {
+            headerAvatar.src = profilePicture;
+            headerAvatar.classList.remove('hidden');
+            headerInitials.classList.add('hidden');
+        } else {
+            headerAvatar.classList.add('hidden');
+            headerInitials.classList.remove('hidden');
         }
     }
 }
@@ -715,29 +981,49 @@ function showNotification(message, type = 'success') {
         return;
     }
 
-    const colors = {
-        success: 'bg-green-500',
-        error: 'bg-red-500',
-        info: 'bg-blue-500'
+    const styles = {
+        success: {
+            bg: 'bg-emerald-600 dark:bg-emerald-500 text-white',
+            icon: 'fa-check-circle'
+        },
+        error: {
+            bg: 'bg-red-600 dark:bg-red-500 text-white',
+            icon: 'fa-exclamation-circle'
+        },
+        info: {
+            bg: 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900',
+            icon: 'fa-info-circle'
+        }
     };
 
+    const config = styles[type] || styles.info;
     const notification = document.createElement('div');
-    notification.className = `p-4 rounded-lg shadow-lg text-white text-sm transition-all duration-300 transform translate-x-full opacity-0 ${colors[type] || 'bg-gray-700'}`;
-    notification.textContent = message;
+    notification.setAttribute('role', 'status');
+    notification.setAttribute('aria-live', 'polite');
+    notification.className = `flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold transition-all duration-300 transform translate-x-full opacity-0 ${config.bg}`;
 
+    const iconEl = document.createElement('i');
+    iconEl.className = `fas ${config.icon} text-sm flex-shrink-0`;
+    iconEl.setAttribute('aria-hidden', 'true');
+
+    const textEl = document.createElement('span');
+    textEl.textContent = message;
+
+    notification.append(iconEl, textEl);
     container.appendChild(notification);
 
-    // Animate in
-    setTimeout(() => {
+    requestAnimationFrame(() => {
         notification.classList.remove('translate-x-full', 'opacity-0');
-    }, 10);
+    });
 
-    // Animate out and remove
     setTimeout(() => {
         notification.classList.add('opacity-0');
-        notification.addEventListener('transitionend', () => {
+        const animations = notification.getAnimations();
+        if (animations.length === 0) {
             notification.remove();
-        });
+        } else {
+            Promise.allSettled(animations.map((a) => a.finished)).then(() => notification.remove());
+        }
     }, 4000);
 }
 
@@ -925,7 +1211,7 @@ async function showInputModal(options) {
         confirmBtn.textContent = confirmText;
         cancelBtn.textContent = cancelText;
         errorEl.classList.add('hidden');
-        formContainer.innerHTML = ''; // Clear previous form
+        formContainer.replaceChildren(); // Clear previous form
 
         // --- Build Form Dynamically ---
         const inputElements = [];
@@ -940,16 +1226,16 @@ async function showInputModal(options) {
 
         inputsConfig.forEach(config => {
             const formGroup = document.createElement('div');
-            formGroup.className = 'mb-4';
+            formGroup.className = 'mb-4 last:mb-0';
 
             const label = document.createElement('label');
             label.htmlFor = config.id;
-            label.className = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
+            label.className = 'block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5 font-montserrat';
             label.textContent = config.label;
             formGroup.appendChild(label);
 
             let input;
-            const baseClasses = 'w-full px-3 py-2 border rounded-lg bg-white dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500';
+            const baseClasses = 'date-select-item font-normal';
             
             if (config.type === 'textarea') {
                 input = document.createElement('textarea');
@@ -980,14 +1266,15 @@ async function showInputModal(options) {
             inputElements.push(input);
         });
 
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        if (inputElements.length > 0) {
-            inputElements[0].focus();
-            if (inputElements[0].select) inputElements[0].select();
-        }
+        let settled = false;
+        const onDialogClose = () => {
+            if (settled) return;
+            settled = true;
+            modal.removeEventListener('close', onDialogClose);
+            reject('Modal cancelled by user.');
+        };
 
-        const handleConfirm = () => {
+        const handleConfirm = async () => {
             const results = {};
             let isValid = true;
             inputElements.forEach(input => {
@@ -1002,19 +1289,19 @@ async function showInputModal(options) {
                 errorEl.classList.remove('hidden');
                 return;
             }
-            cleanup();
+            if (settled) return;
+            settled = true;
+            modal.removeEventListener('close', onDialogClose);
+            await closeTopLayer(modal);
             resolve(results);
         };
 
-        const handleCancel = () => {
-            cleanup();
-            reject('Modal cancelled by user.'); // Reject on cancel
-        };
-
-        const handleKeydown = (event) => {
-            if (event.key === 'Escape') {
-                handleCancel();
-            }
+        const handleCancel = async () => {
+            if (settled) return;
+            settled = true;
+            modal.removeEventListener('close', onDialogClose);
+            await closeTopLayer(modal);
+            reject('Modal cancelled by user.');
         };
 
         const newConfirmBtn = confirmBtn.cloneNode(true);
@@ -1027,17 +1314,15 @@ async function showInputModal(options) {
         newConfirmBtn.addEventListener('click', handleConfirm);
         newCancelBtn.addEventListener('click', handleCancel);
         newCloseBtn.addEventListener('click', handleCancel);
-        modal.addEventListener('click', (event) => {
-            if (event.target === modal) handleCancel();
-        });
-        modal.addEventListener('keydown', handleKeydown);
+        modal.addEventListener('close', onDialogClose);
 
-        function cleanup() {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+        openDialog(modal);
+        if (inputElements.length > 0) {
+            inputElements[0].focus();
+            if (inputElements[0].select) inputElements[0].select();
         }
     });
 }
 
 
-export { setupUIListeners, loadComponents, showConfirmationModal, showNotification, startFloatingStopwatch, stopFloatingStopwatch, checkAdminRole, applyTheme, showInputModal, listenForChatNotifications };
+export { setupUIListeners, loadComponents, showConfirmationModal, showNotification, startFloatingStopwatch, stopFloatingStopwatch, checkAdminRole, applyTheme, toggleColorScheme, showInputModal, listenForChatNotifications, openDialog, closeTopLayer, setupDialogLightDismiss };

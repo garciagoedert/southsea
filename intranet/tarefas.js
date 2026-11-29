@@ -169,7 +169,7 @@ async function initializeTasksPage() {
             return;
         }
 
-        standardTasksListContainer.innerHTML = '';
+        standardTasksListContainer.replaceChildren();
         standardTasks.forEach(task => {
             const taskElement = document.createElement('div');
             taskElement.className = 'flex justify-between items-center bg-gray-100 dark:bg-gray-700 p-2 rounded';
@@ -216,7 +216,7 @@ async function initializeTasksPage() {
     const resetStandardTaskForm = () => {
         standardTaskForm.reset();
         standardTaskIdInput.value = '';
-        standardSubtasksContainer.innerHTML = '';
+        standardSubtasksContainer.replaceChildren();
         standardTaskFormTitle.textContent = 'Adicionar Nova Tarefa Padrão';
         cancelStandardTaskEditBtn.classList.add('hidden');
     };
@@ -230,7 +230,7 @@ async function initializeTasksPage() {
         standardTaskTitleInput.value = task.title;
         standardTaskDescriptionInput.value = task.description;
         
-        standardSubtasksContainer.innerHTML = '';
+        standardSubtasksContainer.replaceChildren();
         if (task.subtasks) {
             task.subtasks.forEach(renderStandardSubtask);
         }
@@ -314,7 +314,7 @@ async function initializeTasksPage() {
         document.getElementById('task-description').value = selectedTask.description || '';
 
         // Lida com as subtarefas
-        subtasksContainer.innerHTML = ''; // Limpa as subtarefas existentes
+        subtasksContainer.replaceChildren(); // Limpa as subtarefas existentes
         if (selectedTask.subtasks && selectedTask.subtasks.length > 0) {
             const subtaskElements = selectedTask.subtasks.map(subtaskTitle => {
                 return `
@@ -340,7 +340,7 @@ async function initializeTasksPage() {
     };
 
     const renderCardSearchResults = (results) => {
-        taskLinkedCardResults.innerHTML = '';
+        taskLinkedCardResults.replaceChildren();
         if (results.length === 0) {
             taskLinkedCardResults.classList.add('hidden');
             return;
@@ -377,7 +377,7 @@ async function initializeTasksPage() {
 
     const populateUsers = () => {
         filterAssignee.innerHTML = '<option value="">Todos os Responsáveis</option>';
-        taskAssigneeSelect.innerHTML = ''; // Limpa para não duplicar
+        taskAssigneeSelect.replaceChildren(); // Limpa para não duplicar
 
         systemUsers.forEach(user => {
             const option = document.createElement('option');
@@ -631,7 +631,7 @@ async function initializeTasksPage() {
     };
 
     const renderTasks = (tasksToRender) => {
-        tasksContainer.innerHTML = '';
+        tasksContainer.replaceChildren();
         if (tasksToRender.length === 0) {
             tasksContainer.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-gray-500 dark:text-gray-400">Nenhuma tarefa encontrada.</td></tr>`;
             return;
@@ -811,7 +811,7 @@ async function initializeTasksPage() {
     const loadComments = (taskId) => {
         const commentsQuery = commentsCollectionRef(taskId);
         onSnapshot(commentsQuery, (snapshot) => {
-            commentsContainer.innerHTML = '';
+            commentsContainer.replaceChildren();
             if (snapshot.empty) {
                 commentsContainer.innerHTML = `<p class="text-gray-500 text-sm text-center">Nenhum comentário ainda.</p>`;
                 return;
@@ -838,7 +838,7 @@ async function initializeTasksPage() {
     const loadActivityLog = (taskId) => {
         const activityQuery = activityLogCollectionRef(taskId);
         onSnapshot(activityQuery, (snapshot) => {
-            activityLogContainer.innerHTML = '';
+            activityLogContainer.replaceChildren();
             if (snapshot.empty) {
                 activityLogContainer.innerHTML = `<p class="text-gray-500 text-sm text-center">Nenhuma atividade registrada.</p>`;
                 return;
@@ -881,7 +881,7 @@ async function initializeTasksPage() {
     const renderSubtasks = (subtasks, isNew = false) => {
         // Se for a primeira subtarefa, limpa a mensagem "Nenhuma subtarefa"
         if (subtasksContainer.querySelector('p')) {
-            subtasksContainer.innerHTML = '';
+            subtasksContainer.replaceChildren();
         }
 
         subtasks.forEach(subtask => {

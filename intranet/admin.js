@@ -151,7 +151,7 @@ function setupAdminPage() {
     }
 
     async function renderUsers() {
-        userTableBody.innerHTML = '';
+        userTableBody.replaceChildren();
         const users = await getAllUsers();
         users.forEach(user => {
             const row = document.createElement('tr');
@@ -215,7 +215,7 @@ function setupAdminPage() {
         csSection.classList.add('hidden');
         producaoSubrolesSection.classList.add('hidden');
         document.querySelectorAll('#producao-subroles-section input[type="checkbox"]').forEach(checkbox => checkbox.checked = false);
-        associatedClientsList.innerHTML = '';
+        associatedClientsList.replaceChildren();
         associatedClientIds.clear();
     }
 
@@ -285,12 +285,12 @@ function setupAdminPage() {
     clientSearchInput.addEventListener('keyup', () => {
         const searchTerm = clientSearchInput.value.toLowerCase();
         if (searchTerm.length < 2) {
-            clientSearchResults.innerHTML = '';
+            clientSearchResults.replaceChildren();
             return;
         }
         const results = allProspects.filter(p => p.empresa.toLowerCase().includes(searchTerm) && !associatedClientIds.has(p.id));
         
-        clientSearchResults.innerHTML = '';
+        clientSearchResults.replaceChildren();
         results.slice(0, 5).forEach(prospect => {
             const div = document.createElement('div');
             div.className = 'p-2 hover:bg-gray-100 dark:hover:bg-gray-600 cursor-pointer';
@@ -299,14 +299,14 @@ function setupAdminPage() {
                 associatedClientIds.add(prospect.id);
                 renderAssociatedClients();
                 clientSearchInput.value = '';
-                clientSearchResults.innerHTML = '';
+                clientSearchResults.replaceChildren();
             };
             clientSearchResults.appendChild(div);
         });
     });
 
     function renderAssociatedClients() {
-        associatedClientsList.innerHTML = '';
+        associatedClientsList.replaceChildren();
         associatedClientIds.forEach(id => {
             const prospect = allProspects.find(p => p.id === id);
             if (prospect) {
@@ -351,9 +351,9 @@ function setupAdminPage() {
     }
 
     async function renderServices() {
-        servicesListSite.innerHTML = '';
-        servicesListGestao.innerHTML = '';
-        servicesListDesign.innerHTML = '';
+        servicesListSite.replaceChildren();
+        servicesListGestao.replaceChildren();
+        servicesListDesign.replaceChildren();
 
         const services = await loadServices();
         

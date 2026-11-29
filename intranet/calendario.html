@@ -3,6 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <script>
+        (function () {
+            var stored = null;
+            try { stored = localStorage.getItem('color-scheme'); } catch (_) {}
+            var meta = document.querySelector('meta[name="color-scheme"]');
+            if (stored === 'dark' || stored === 'light') {
+                if (meta) meta.content = stored;
+            }
+            var isDark = stored === 'dark' || (!stored && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.classList.toggle('dark', isDark);
+            document.documentElement.classList.toggle('light', !isDark);
+        })();
+    </script>
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Calendário de Tarefas - CRM</title>
     <link rel="icon" href="https://www.southsea.com.br/newimag/Ellipse%209.svg">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -15,7 +30,7 @@
         }
     </script>
     <!-- FullCalendar CSS -->
-    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js'></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
         /* Custom styles for FullCalendar */
         :root {
@@ -61,11 +76,22 @@
         }
 
         /* Custom scrollbar for FullCalendar's internal scroller (week/day view) */
-        .fc-scroller::-webkit-scrollbar { width: 8px; }
-        .fc-scroller::-webkit-scrollbar-track { background: #f1f5f9; } /* gray-100 */
-        .fc-scroller::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; } /* slate-300 */
-        .dark .fc-scroller::-webkit-scrollbar-track { background: #1e293b; } /* slate-800 */
-        .dark .fc-scroller::-webkit-scrollbar-thumb { background: #475569; } /* slate-600 */
+        .fc-scroller {
+            --fc-scrollbar-thumb: #64748b;
+            --fc-scrollbar-track: #f1f5f9;
+            scrollbar-width: thin;
+            scrollbar-color: var(--fc-scrollbar-thumb) var(--fc-scrollbar-track);
+        }
+        .dark .fc-scroller {
+            --fc-scrollbar-thumb: #64748b;
+            --fc-scrollbar-track: #1e293b;
+        }
+        @supports not (scrollbar-color: auto) {
+            .fc-scroller { scrollbar-width: auto; }
+            .fc-scroller::-webkit-scrollbar { width: 8px; }
+            .fc-scroller::-webkit-scrollbar-track { background: var(--fc-scrollbar-track); }
+            .fc-scroller::-webkit-scrollbar-thumb { background: var(--fc-scrollbar-thumb); border-radius: 4px; }
+        }
 
         /* Ensure calendar text color is correct */
         .fc .fc-daygrid-day-number,

@@ -56,7 +56,7 @@ async function fetchTemplatesFromFirestore() {
 // --- DOM MANIPULATION ---
 function populateTemplateList() {
     if (!templateListEl) return;
-    templateListEl.innerHTML = ''; // Clear existing list
+    templateListEl.replaceChildren(); // Clear existing list
 
     if (emailTemplates.length === 0) {
         templateListEl.innerHTML = `<li class="p-3 text-gray-500">Nenhum modelo criado ainda.</li>`;

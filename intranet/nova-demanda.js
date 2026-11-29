@@ -43,7 +43,7 @@ const fetchProspects = async () => {
 
 // Renderizar resultados da pesquisa de clientes
 const renderCardSearchResults = (results) => {
-    clienteResults.innerHTML = '';
+    clienteResults.replaceChildren();
     if (results.length === 0) {
         clienteResults.classList.add('hidden');
         return;

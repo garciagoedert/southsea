@@ -157,7 +157,7 @@ async function loadClientForms(clientId) {
             return;
         }
 
-        formsListContainer.innerHTML = ''; // Limpa o container
+        formsListContainer.replaceChildren(); // Limpa o container
         let hasCompletedForm = false;
 
         for (const instanceDoc of snapshot.docs) {
@@ -684,7 +684,7 @@ function renderEditMode() {
 
 function renderCustomLinksView(links = []) {
     const container = document.getElementById('custom-links-view');
-    container.innerHTML = '';
+    container.replaceChildren();
     if (!links || links.length === 0) {
         container.innerHTML = '<p class="text-sm text-gray-500 dark:text-gray-400">Nenhum link adicionado.</p>';
         return;
@@ -701,7 +701,7 @@ function renderCustomLinksView(links = []) {
 
 function renderCustomLinksEdit(links = []) {
     const container = document.getElementById('custom-links-edit');
-    container.innerHTML = '';
+    container.replaceChildren();
     if (links && links.length > 0) {
         links.forEach(link => addLinkInput(link.name, link.url));
     }
@@ -739,7 +739,7 @@ function setupClientEventListeners() {
     let allForms = []; // Cache for form search
 
     const renderSearchResults = (forms) => {
-        formSearchResults.innerHTML = '';
+        formSearchResults.replaceChildren();
         if (forms.length === 0) {
             formSearchResults.innerHTML = '<div class="p-2 text-gray-500 dark:text-gray-400">Nenhum formulário encontrado</div>';
         } else {
@@ -1098,7 +1098,7 @@ function renderContractedServices() {
         return;
     }
 
-    container.innerHTML = '';
+    container.replaceChildren();
     services.sort((a, b) => a.area.localeCompare(b.area) || a.serviceName.localeCompare(b.serviceName));
     
     services.forEach(service => {
@@ -1141,19 +1141,12 @@ function setupServicesManagementListeners() {
             return;
         }
 
-        const servicesByArea = allServices.reduce((acc, service) => {
-            const area = (service.area || 'Outros').replace(/\s+/g, '');
-            if (!acc[area]) {
-                acc[area] = [];
-            }
-            acc[area].push(service);
-            return acc;
-        }, {});
+        const servicesByArea = Object.groupBy(allServices, (service) => (service.area || 'Outros').replace(/\s+/g, ''));
 
         let html = '';
-        for (const area in servicesByArea) {
+        for (const [area, areaServices] of Object.entries(servicesByArea)) {
             html += `<h3 class="text-lg font-semibold text-gray-800 dark:text-white mt-4 mb-2 border-b border-gray-200 dark:border-gray-600 pb-2">${area}</h3>`;
-            servicesByArea[area].forEach(service => {
+            areaServices.forEach(service => {
                 const isChecked = contractedServiceIds.has(service.id);
                 html += `
                     <div class="flex items-center my-2">
@@ -1283,7 +1276,7 @@ function getRoleColor(role) {
 function renderProductionTeam() {
     productionTeamContainer.innerHTML = '<p class="text-gray-500 dark:text-gray-400">Nenhum membro de produção associado.</p>';
     if (currentClientData && currentClientData.productionTeam && currentClientData.productionTeam.length > 0) {
-        productionTeamContainer.innerHTML = ''; // Limpa o container
+        productionTeamContainer.replaceChildren(); // Limpa o container
         
         currentClientData.productionTeam.forEach(member => {
             const user = allUsers.find(u => u.id === member.userId);
@@ -1351,7 +1344,7 @@ function setupTeamAssociationListeners() {
 }
 
 function renderCsSearchResults(searchTerm) {
-    csSearchResults.innerHTML = '';
+    csSearchResults.replaceChildren();
     const lowerCaseSearchTerm = searchTerm.toLowerCase();
     const results = allUsers.filter(user =>
         (user.role === 'cs' || user.role === 'admin') &&
@@ -1383,7 +1376,7 @@ function renderCsSearchResults(searchTerm) {
 }
 
 function renderProductionSearchResults(searchTerm) {
-    productionSearchResults.innerHTML = '';
+    productionSearchResults.replaceChildren();
     const lowerCaseSearchTerm = searchTerm.toLowerCase();
     const currentTeamIds = currentClientData.productionTeam?.map(m => m.userId) || [];
 
@@ -1435,7 +1428,7 @@ function selectProductionMember(user) {
 
     const filteredRoles = availableRoles.filter(role => !assignedRoles.includes(role.toLowerCase()));
 
-    subroleSelect.innerHTML = '';
+    subroleSelect.replaceChildren();
     if (filteredRoles.length > 0) {
         filteredRoles.forEach(role => {
             const option = document.createElement('option');
@@ -1546,7 +1539,7 @@ function setupCsTracking() {
         'sucesso': 'Sucesso/Estável',
         'concluido': 'Concluído'
     };
-    csStatusSelect.innerHTML = '';
+    csStatusSelect.replaceChildren();
     for (const [key, title] of Object.entries(KANBAN_COLUMNS)) {
         const option = document.createElement('option');
         option.value = key;

@@ -216,7 +216,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     const renderCurrentSection = () => {
-        sectionsContainer.innerHTML = '';
+        sectionsContainer.replaceChildren();
         const section = formDefinition.sections[currentSectionIndex];
         if (!section) return;
 

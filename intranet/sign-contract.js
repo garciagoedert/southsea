@@ -67,7 +67,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         `;
         printableContent.appendChild(signaturesContainer);
         
-        signedContractPreview.innerHTML = '';
+        signedContractPreview.replaceChildren();
         signedContractPreview.appendChild(printableContent);
 
         const hasPayment = instanceData && instanceData.paymentLink && instanceData.paymentLink.trim() !== '';
