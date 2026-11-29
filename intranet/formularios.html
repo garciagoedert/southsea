@@ -18,132 +18,444 @@
         })();
     </script>
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <title>Construtor de Formulários - South Sea CRM</title>
+    <title>Formulários - South Sea Intranet</title>
+    <link rel="icon" href="https://www.southsea.com.br/newimag/Ellipse%209.svg">
+
     <script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js" integrity="sha512-fD9DI5bZwQxOi7MhYWnnNPlvXdp/2Pj3XSTRrFs5FQa4mizyGLnJcN6tuvUS6LbmgN1ut+XGSABKvjN0H6Aoow==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet" integrity="sha384-VvSC4PGxeMkOaAmyuDGZECjY2dkqdO/IdBYBUK+BCYNc3WIvRxHLUzQ5OSgUaMA7" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        };
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet" integrity="sha384-VvSC4PGxeMkOaAmyuDGZECjY2dkqdO/IdBYBUK+BCYNc3WIvRxHLUzQ5OSgUaMA7" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="css/main.css?v=2">
     <style>
-        .form-builder-container {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 2rem;
-            height: calc(100vh - 120px); /* Adjust based on header/footer height */
+        .ss-label {
+            display: block;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.375rem;
+            font-family: 'Montserrat', sans-serif;
+            color: var(--ss-text-muted);
         }
-        .builder-panel, .preview-panel {
-            overflow-y: auto;
-            padding: 1.5rem;
+
+        /* ---------- Form list cards ---------- */
+        .ss-form-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            min-height: 11rem;
+            cursor: pointer;
+        }
+        .ss-form-card:focus-within { outline: none; }
+        .ss-form-card .ss-card-link::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+        }
+        .ss-form-card .ss-card-link:focus-visible { outline: none; }
+        .ss-form-card:has(.ss-card-link:focus-visible) {
+            box-shadow: 0 0 0 2px var(--ss-focus-ring);
+        }
+        .ss-form-card .ss-card-actions { position: relative; z-index: 1; }
+
+        .ss-meta-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            padding: 0.25rem 0.625rem;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--ss-surface-elevated);
+            border: 1px solid var(--ss-border);
+            color: var(--ss-text-secondary);
+            white-space: nowrap;
+        }
+
+        .ss-action-btn {
+            inline-size: 2rem;
+            block-size: 2rem;
+            border-radius: 0.625rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--ss-text-muted);
+            transition: background-color .15s, color .15s;
+            flex-shrink: 0;
+        }
+        .ss-action-btn:hover { background: rgb(15 23 42 / 0.06); color: var(--ss-text); }
+        .dark .ss-action-btn:hover { background: rgb(255 255 255 / 0.08); }
+        .ss-action-btn.is-danger:hover { background: rgb(239 68 68 / 0.1); color: rgb(220 38 38); }
+        .dark .ss-action-btn.is-danger:hover { color: rgb(248 113 113); }
+
+        /* ---------- Builder ---------- */
+        .ss-input {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.625rem;
+            border: 1px solid var(--ss-border-strong);
+            background: var(--ss-surface);
+            color: var(--ss-text);
+            font-size: 0.875rem;
+            transition: border-color .15s, box-shadow .15s;
+        }
+        .ss-input::placeholder { color: var(--ss-text-muted); }
+        .ss-input:focus-visible {
+            outline: none;
+            border-color: var(--ss-focus-ring);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--ss-focus-ring) 20%, transparent);
+        }
+
+        .ss-section-card {
+            border-radius: 1.25rem;
+            border: 1px solid var(--ss-border);
+            background: var(--ss-surface);
+            overflow: hidden;
+        }
+        .ss-section-head {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 0.75rem 0.75rem 0.5rem;
+            background: var(--ss-surface-elevated);
+            border-bottom: 1px solid var(--ss-border);
+        }
+        .ss-section-title {
+            flex: 1;
+            min-width: 0;
+            background: transparent;
+            border: 0;
             border-radius: 0.5rem;
+            padding: 0.25rem 0.5rem;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 800;
+            font-size: 0.9375rem;
+            color: var(--ss-text);
         }
-        .builder-panel {
-            background-color: #f9fafb;
-            border: 1px solid #e5e7eb;
+        .ss-section-title:hover { background: var(--ss-surface); }
+        .ss-section-title:focus-visible {
+            outline: none;
+            background: var(--ss-surface);
+            box-shadow: 0 0 0 2px var(--ss-focus-ring);
         }
-        .dark .builder-panel {
-            background-color: #1f2937; /* bg-gray-800 */
-            border: 1px solid #374151; /* bg-gray-700 */
+
+        .ss-field-item {
+            display: flex;
+            gap: 0.5rem;
+            padding: 0.75rem 0.5rem 0.75rem 0.25rem;
+            border-radius: 0.875rem;
+            border: 1px solid var(--ss-border);
+            background: var(--ss-surface);
+            transition: border-color .15s;
         }
-        .preview-panel {
-            background-color: #ffffff;
-            border: 1px solid #e5e7eb;
+        .ss-field-item:focus-within { border-color: var(--ss-border-strong); }
+
+        .ss-drag-handle {
+            inline-size: 1.75rem;
+            display: inline-flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 0.375rem;
+            color: var(--ss-text-muted);
+            cursor: grab;
+            flex-shrink: 0;
+            border-radius: 0.5rem;
+            touch-action: none;
         }
-        .dark .preview-panel {
-            background-color: #111827; /* bg-gray-900 */
-            border: 1px solid #374151; /* bg-gray-700 */
+        .ss-drag-handle:hover { color: var(--ss-text); }
+        .ss-drag-handle:active { cursor: grabbing; }
+
+        .ss-type-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-family: 'Montserrat', sans-serif;
+            padding: 0.1875rem 0.5rem;
+            border-radius: 9999px;
         }
-        .sortable-ghost {
-            opacity: 0.4;
-            background: #cce7ff;
+
+        .ss-add-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            padding: 0.4375rem 0.75rem;
+            border-radius: 9999px;
+            border: 1px dashed var(--ss-border-strong);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ss-text-secondary);
+            transition: background-color .15s, color .15s, border-color .15s;
         }
-        #tags-modal {
-            background-color: rgba(0, 0, 0, 0.5);
+        .ss-add-chip:hover {
+            border-style: solid;
+            color: var(--ss-text);
+            background: var(--ss-surface-elevated);
+        }
+
+        .sortable-ghost { opacity: 0.35; }
+        .sortable-chosen { box-shadow: 0 12px 30px -12px rgb(2 6 23 / 0.35); }
+
+        /* ---------- Preview ---------- */
+        .ss-preview-frame {
+            border-radius: 1.5rem;
+            border: 1px solid var(--ss-border);
+            background: var(--ss-surface);
+            overflow: hidden;
+        }
+        .ss-preview-input {
+            display: block;
+            width: 100%;
+            margin-top: 0.375rem;
+            padding: 0.625rem 0.875rem;
+            border-radius: 0.75rem;
+            border: 1px solid var(--ss-border-strong);
+            background: var(--ss-surface-elevated);
+            color: var(--ss-text);
+            font-size: 0.875rem;
+        }
+        .ss-preview-input:disabled { cursor: default; opacity: 1; }
+        .ss-progress-dot {
+            block-size: 0.375rem;
+            border-radius: 9999px;
+            background: var(--ss-border-strong);
+            transition: inline-size .25s, background-color .25s;
+            inline-size: 0.375rem;
+        }
+        .ss-progress-dot.is-active { inline-size: 1.5rem; background: var(--ss-accent); }
+        .ss-progress-dot.is-done { background: var(--ss-text-muted); }
+
+        /* ---------- Quill theming ---------- */
+        #contract-editor-container .ql-toolbar.ql-snow {
+            border: 0;
+            border-bottom: 1px solid var(--ss-border);
+            background: var(--ss-surface-elevated);
+            border-radius: 0;
+        }
+        #contract-editor-container .ql-container.ql-snow {
+            border: 0;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9375rem;
+            color: var(--ss-text);
+        }
+        #contract-editor-container .ql-editor { min-height: 360px; line-height: 1.7; }
+        #contract-editor-container .ql-editor.ql-blank::before { color: var(--ss-text-muted); font-style: normal; }
+        .dark #contract-editor-container .ql-snow .ql-stroke { stroke: #cbd5e1; }
+        .dark #contract-editor-container .ql-snow .ql-fill { fill: #cbd5e1; }
+        .dark #contract-editor-container .ql-snow .ql-picker { color: #cbd5e1; }
+        .dark #contract-editor-container .ql-snow .ql-picker-options { background: var(--ss-surface); border-color: var(--ss-border-strong); }
+
+        @media (min-width: 1280px) {
+            .ss-builder-sticky {
+                position: sticky;
+                top: 1.5rem;
+                max-height: calc(100dvh - 7rem);
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                scrollbar-width: thin;
+            }
         }
     </style>
 </head>
-<body class="bg-gray-100 dark:bg-gray-900">
-    <div id="sidebar-container"></div>
-    <div id="sidebar-backdrop" class="fixed inset-0 bg-black/50 z-30 hidden"></div>
-    <div id="main-content" class="main-content">
-        <div id="header-container"></div>
-        <div class="content-area">
-            <div id="form-list-view">
-                <div class="flex justify-between items-center mb-6">
-                    <h2 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">Gerenciamento de Formulários</h2>
-                </div>
-                <div id="forms-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <!-- Cards dos formulários existentes serão inseridos aqui -->
-                </div>
-            </div>
+<body class="min-h-screen">
 
-            <div id="form-builder-view" class="hidden">
-                <div class="flex justify-between items-center mb-6">
-                    <h2 class="text-2xl font-semibold text-gray-700" id="builder-title">Criar Novo Formulário</h2>
-                </div>
+    <div class="flex min-h-screen">
+        <div id="sidebar-container"></div>
+        <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
 
-                <div class="form-builder-container">
-                    <!-- Coluna do Construtor -->
-                    <div class="builder-panel">
-                        <div class="mb-6">
-                            <label for="formName" class="block text-sm font-medium text-gray-700">Nome do Formulário</label>
-                            <input type="text" id="formName" name="formName" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" required>
-                        </div>
-                        <div id="sections-container" class="space-y-6">
-                            <!-- Seções e campos do formulário serão adicionados aqui -->
-                        </div>
-                        <div class="mt-6">
-                            <button id="addSectionBtn" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-4 rounded">
-                                <i class="fas fa-plus mr-2"></i>Adicionar Seção
-                            </button>
-                        </div>
-                        <div class="mt-4">
-                            <button id="developContractBtn" class="w-full bg-indigo-200 hover:bg-indigo-300 text-indigo-800 font-bold py-2 px-4 rounded">
-                                <i class="fas fa-file-contract mr-2"></i>Desenvolver Contrato
-                            </button>
-                        </div>
+        <main id="main-content" class="flex-1 flex flex-col min-h-screen min-w-0">
+            <div id="header-container"></div>
 
-                        <div id="contract-editor-container" class="mt-6 hidden bg-white dark:bg-gray-800 p-4 rounded-lg shadow-md">
-                            <div class="flex justify-between items-center mb-2">
-                                <h3 class="text-lg font-semibold text-gray-800">Editor de Contrato</h3>
-                                <button id="syncTagsBtn" class="bg-teal-500 hover:bg-teal-600 text-white text-xs font-bold py-1 px-2 rounded">
-                                    <i class="fas fa-sync-alt mr-1"></i> Sincronizar Tags
-                                </button>
+            <div class="p-4 sm:p-6 lg:p-8 flex-1 flex flex-col max-w-[1440px] w-full mx-auto">
+
+                <!-- ===================== LIST VIEW ===================== -->
+                <div id="form-list-view" class="space-y-8">
+                    <div class="flex flex-wrap justify-between items-end gap-4 mt-1">
+                        <div>
+                            <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em] mb-1.5 block font-montserrat">Soluções</span>
+                            <h1 class="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white font-montserrat italic uppercase tracking-tight">Formulários <span class="text-slate-400 dark:text-slate-500 not-italic font-medium">&amp; Contratos</span></h1>
+                            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5 text-pretty">Monte formulários em etapas e vincule as respostas a modelos de contrato com tags dinâmicas.</p>
+                        </div>
+                    </div>
+
+                    <!-- KPI Strip -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                        <div class="premium-card">
+                            <div class="flex items-start gap-4">
+                                <div class="ss-kpi-icon"><i class="fas fa-file-lines text-base" aria-hidden="true"></i></div>
+                                <div class="min-w-0">
+                                    <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest font-montserrat">Formulários</div>
+                                    <div id="kpi-forms" class="text-3xl font-black text-slate-900 dark:text-white font-montserrat tabular-nums mt-0.5">—</div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Modelos cadastrados</div>
+                                </div>
                             </div>
-                            <div id="quill-editor" style="height: 300px;"></div>
+                        </div>
+                        <div class="premium-card">
+                            <div class="flex items-start gap-4">
+                                <div class="ss-kpi-icon"><i class="fas fa-file-contract text-base" aria-hidden="true"></i></div>
+                                <div class="min-w-0">
+                                    <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest font-montserrat">Com Contrato</div>
+                                    <div id="kpi-contracts" class="text-3xl font-black text-slate-900 dark:text-white font-montserrat tabular-nums mt-0.5">—</div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Modelo de contrato vinculado</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="premium-card">
+                            <div class="flex items-start gap-4">
+                                <div class="ss-kpi-icon"><i class="fas fa-list-check text-base" aria-hidden="true"></i></div>
+                                <div class="min-w-0">
+                                    <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest font-montserrat">Campos</div>
+                                    <div id="kpi-fields" class="text-3xl font-black text-slate-900 dark:text-white font-montserrat tabular-nums mt-0.5">—</div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Somando todos os formulários</div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Coluna de Pré-visualização -->
-                    <div class="preview-panel">
-                        <div id="form-preview-container">
-                            <!-- A pré-visualização do formulário será renderizada aqui -->
+                    <!-- Toolbar -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-base font-black font-montserrat uppercase tracking-tight text-slate-900 dark:text-white">Biblioteca</h2>
+                            <p id="forms-visible-count" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums" aria-live="polite">Carregando formulários...</p>
                         </div>
-                        <div id="preview-navigation" class="mt-6 pt-4 border-t flex justify-between items-center">
-                             <button id="preview-back-btn" class="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded">Voltar</button>
-                             <button id="preview-next-btn" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">Continuar</button>
+                        <div class="relative w-full sm:w-80">
+                            <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400">
+                                <i class="fas fa-search text-xs" aria-hidden="true"></i>
+                            </span>
+                            <label for="forms-search" class="sr-only">Buscar formulário</label>
+                            <input type="search" id="forms-search" placeholder="Buscar formulário..." autocomplete="off" class="date-select-item font-normal !py-2 !pl-9 !text-xs">
                         </div>
+                    </div>
+
+                    <div id="forms-list" class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-5">
+                        <div class="premium-card ss-skeleton h-44" aria-hidden="true"></div>
+                        <div class="premium-card ss-skeleton h-44" aria-hidden="true"></div>
+                        <div class="premium-card ss-skeleton h-44" aria-hidden="true"></div>
+                    </div>
+                </div>
+
+                <!-- ===================== BUILDER VIEW ===================== -->
+                <div id="form-builder-view" class="hidden space-y-6">
+                    <div class="flex flex-wrap justify-between items-end gap-4 mt-1">
+                        <div class="min-w-0">
+                            <button type="button" id="builder-back-link" class="inline-flex items-center gap-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white uppercase tracking-[0.2em] mb-1.5 font-montserrat">
+                                <i class="fas fa-arrow-left" aria-hidden="true"></i> Formulários
+                            </button>
+                            <h1 id="builder-title" class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-montserrat italic uppercase tracking-tight text-balance">Criar Novo Formulário</h1>
+                        </div>
+                        <div id="builder-stats" class="flex flex-wrap gap-2" aria-live="polite"></div>
+                    </div>
+
+                    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                        <!-- Builder column -->
+                        <div class="xl:col-span-7 space-y-5 min-w-0">
+                            <div class="premium-card">
+                                <label for="formName" class="ss-label">Nome do Formulário</label>
+                                <input type="text" id="formName" name="formName" required autocomplete="off" placeholder="Ex: Contrato - Site Institucional" class="date-select-item font-normal !text-base !font-semibold">
+                            </div>
+
+                            <div id="sections-container" class="space-y-5"></div>
+
+                            <button type="button" id="addSectionBtn" class="w-full flex items-center justify-center gap-2 py-4 rounded-2xl border-2 border-dashed border-slate-300 dark:border-white/15 text-sm font-bold text-slate-600 dark:text-slate-300 hover:border-slate-900 hover:text-slate-900 dark:hover:border-white dark:hover:text-white transition-colors font-montserrat uppercase tracking-wide">
+                                <i class="fas fa-plus text-xs" aria-hidden="true"></i> Adicionar Seção
+                            </button>
+
+                            <!-- Contract editor -->
+                            <div class="premium-card !p-0 overflow-hidden">
+                                <button type="button" id="developContractBtn" aria-expanded="false" aria-controls="contract-editor-container" class="w-full flex items-center gap-3 p-5 text-left hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
+                                    <span class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-file-contract text-sm" aria-hidden="true"></i>
+                                    </span>
+                                    <span class="flex-1 min-w-0">
+                                        <span class="block text-base font-black font-montserrat uppercase tracking-tight text-slate-900 dark:text-white">Modelo de Contrato</span>
+                                        <span id="contract-status" class="block text-xs text-slate-500 dark:text-slate-400">Escreva o contrato e insira as tags das respostas.</span>
+                                    </span>
+                                    <i id="contract-chevron" class="fas fa-chevron-down text-xs text-slate-400 transition-transform" aria-hidden="true"></i>
+                                </button>
+                                <div id="contract-editor-container" class="hidden border-t border-slate-200/70 dark:border-white/10">
+                                    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                                        <p class="text-xs text-slate-500 dark:text-slate-400">Posicione o cursor e insira uma tag para preencher automaticamente.</p>
+                                        <button type="button" id="syncTagsBtn" class="btn-branded-white !py-2 !px-3.5 !text-[10px]">
+                                            <i class="fas fa-tags" aria-hidden="true"></i> Inserir Tag
+                                        </button>
+                                    </div>
+                                    <div id="quill-editor"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Preview column -->
+                        <aside class="xl:col-span-5 ss-builder-sticky" aria-label="Pré-visualização do formulário">
+                            <div class="flex items-center justify-between mb-3 px-1">
+                                <span class="ss-label !mb-0">Pré-visualização</span>
+                                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-current animate-pulse motion-reduce:animate-none"></span> Ao vivo
+                                </span>
+                            </div>
+                            <div class="ss-preview-frame">
+                                <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-200/70 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03]">
+                                    <img src="https://www.southsea.com.br/newimag/Ellipse%209.svg" alt="" class="w-6 h-6 dark:invert">
+                                    <div id="preview-progress" class="flex items-center gap-1.5" aria-hidden="true"></div>
+                                    <span id="preview-step-label" class="text-[11px] font-bold tabular-nums text-slate-500 dark:text-slate-400"></span>
+                                </div>
+                                <div class="p-6 sm:p-7">
+                                    <p id="preview-section-title" class="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400 font-montserrat mb-4"></p>
+                                    <div id="form-preview-container" class="space-y-6"></div>
+                                </div>
+                                <div id="preview-navigation" class="px-6 sm:px-7 py-4 border-t border-slate-200/70 dark:border-white/10 flex justify-between items-center gap-3">
+                                    <button type="button" id="preview-back-btn" class="btn-branded-white disabled:opacity-40 disabled:cursor-not-allowed">
+                                        <i class="fas fa-arrow-left text-[10px]" aria-hidden="true"></i> Voltar
+                                    </button>
+                                    <button type="button" id="preview-next-btn" class="btn-branded-black disabled:opacity-40 disabled:cursor-not-allowed">
+                                        Continuar <i class="fas fa-arrow-right text-[10px]" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </aside>
                     </div>
                 </div>
             </div>
-        </div>
+        </main>
     </div>
+
+    <!-- Tags dialog -->
+    <dialog id="tags-modal" class="ss-dialog w-full max-w-md" closedby="any" aria-labelledby="tags-modal-title">
+        <div class="p-6">
+            <div class="flex items-start justify-between gap-4 mb-5">
+                <div>
+                    <h2 id="tags-modal-title" class="text-base font-black font-montserrat uppercase tracking-tight">Inserir Tag</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Clique para inserir na posição do cursor.</p>
+                </div>
+                <button type="button" id="close-tags-modal-btn" class="ss-icon-btn" aria-label="Fechar">
+                    <i class="fas fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="relative mb-4">
+                <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400">
+                    <i class="fas fa-search text-xs" aria-hidden="true"></i>
+                </span>
+                <label for="tag-search-input" class="sr-only">Buscar tag</label>
+                <input type="search" id="tag-search-input" autocomplete="off" placeholder="Buscar tag..." class="date-select-item font-normal !pl-9">
+            </div>
+            <div id="tags-list" class="max-h-72 overflow-y-auto space-y-1.5 -mx-1 px-1"></div>
+        </div>
+    </dialog>
 
     <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js" integrity="sha384-hcxmSutM10NL6iGBAA0LStIhy+kWJxfrhqWVMRuABZH5Vqztexq2nBz/Xnfllly9" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js" integrity="sha512-zYXldzJsDrNKV+odAwFYiDXV2Cy37cwizT+NkuiPGsa9X1dOz04eHvUWVuxaJ299GvcJT31ug2zO4itXBjFx4w==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script type="module" src="formularios.js"></script>
-
-    <!-- Tags Modal -->
-    <div id="tags-modal" class="fixed inset-0 z-50 hidden items-center justify-center">
-        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-xl font-semibold">Inserir Tag de Formulário</h3>
-                <button id="close-tags-modal-btn" class="text-gray-500 hover:text-gray-800">&times;</button>
-            </div>
-            <input type="text" id="tag-search-input" class="w-full px-3 py-2 border rounded-md mb-4" placeholder="Buscar tag...">
-            <div id="tags-list" class="max-h-64 overflow-y-auto space-y-2">
-                <!-- Tags will be populated here -->
-            </div>
-        </div>
-    </div>
 </body>
 </html>
