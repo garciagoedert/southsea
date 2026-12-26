@@ -740,6 +740,7 @@ async function loadComponents(pageSpecificSetup) {
                 'tarefas-link': ['BDR', 'BDR Líder', 'bdr_supervisor', 'Closer', 'Produção', 'CS', 'Admin'],
                 'calendario-link': ['BDR', 'BDR Líder', 'bdr_supervisor', 'Closer', 'Produção', 'CS', 'Admin'],
                 'chat-link': ['BDR', 'BDR Líder', 'bdr_supervisor', 'Closer', 'Produção', 'CS', 'Admin'],
+                'webmail-link': ['BDR', 'BDR Líder', 'bdr_supervisor', 'Closer', 'Produção', 'CS', 'Admin'],
                 'mapas-mentais-link': ['BDR', 'BDR Líder', 'bdr_supervisor', 'Closer', 'Produção', 'CS', 'Admin'],
                 'links-internos-link': ['BDR', 'BDR Líder', 'bdr_supervisor', 'Closer', 'CS', 'Admin'],
                 'perfil-link': ['BDR', 'BDR Líder', 'bdr_supervisor', 'Closer', 'Produção', 'CS', 'Admin'],
@@ -764,7 +765,7 @@ async function loadComponents(pageSpecificSetup) {
             }
         } else {
             // Hide all managed links if no role is found, for a secure default state.
-            const allManagedLinks = ['prospeccao-link', 'whatsapp-link', 'closed-clients-link', 'producao-link', 'arquivo-link', 'analysis-link', 'marketing-link', 'log-link', 'tarefas-link', 'calendario-link', 'chat-link', 'mapas-mentais-link', 'links-internos-link', 'perfil-link', 'formularios-link', 'cs-link', 'admin-link'];
+            const allManagedLinks = ['prospeccao-link', 'whatsapp-link', 'closed-clients-link', 'producao-link', 'arquivo-link', 'analysis-link', 'marketing-link', 'log-link', 'tarefas-link', 'calendario-link', 'chat-link', 'webmail-link', 'mapas-mentais-link', 'links-internos-link', 'perfil-link', 'formularios-link', 'cs-link', 'admin-link'];
             allManagedLinks.forEach(linkId => {
                 const linkElement = document.getElementById(linkId);
                 if (linkElement) {

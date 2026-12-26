@@ -1,0 +1,734 @@
+import DOMPurify from 'dompurify';
+import './webmail.css';
+import type { EmailFolder, EmailMessage, Mailbox } from '../types/email';
+
+// Reutiliza a instância compartilhada do Firebase e UI da intranet (sem bundle duplicado)
+// @ts-expect-error Módulo JS externo resolvido em runtime em intranet/dist/webmail.js
+import { db, auth } from '../firebase-config.js';
+// @ts-expect-error Módulo JS externo resolvido em runtime em intranet/dist/webmail.js
+import { loadComponents } from '../common-ui.js';
+// @ts-expect-error CDN ESM do Firebase 11.6.1
+import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  onSnapshot,
+  orderBy,
+  query,
+  updateDoc,
+  where,
+  // @ts-expect-error CDN ESM do Firebase 11.6.1
+} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+interface CurrentUser {
+  uid: string;
+  email: string;
+  name?: string;
+  role?: string;
+}
+
+interface PendingAttachment {
+  filename: string;
+  contentType: string;
+  size: number;
+  contentBase64: string;
+}
+
+interface WebmailState {
+  user: CurrentUser | null;
+  mailboxes: Mailbox[];
+  activeMailbox: string | null;
+  activeFolder: EmailFolder;
+  messages: EmailMessage[];
+  activeMessageId: string | null;
+  searchQuery: string;
+  unsubscribeMessages: (() => void) | null;
+  replyContext: {
+    inReplyTo?: string;
+    threadId?: string;
+    references?: string[];
+  } | null;
+  pendingAttachments: PendingAttachment[];
+}
+
+const state: WebmailState = {
+  user: null,
+  mailboxes: [],
+  activeMailbox: null,
+  activeFolder: 'inbox',
+  messages: [],
+  activeMessageId: null,
+  searchQuery: '',
+  unsubscribeMessages: null,
+  replyContext: null,
+  pendingAttachments: [],
+};
+
+const el = <T extends HTMLElement>(id: string): T => {
+  const node = document.getElementById(id);
+  if (!node) throw new Error(`Elemento #${id} não encontrado.`);
+  return node as T;
+};
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatDate(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const now = new Date();
+  const sameDay =
+    d.getDate() === now.getDate() &&
+    d.getMonth() === now.getMonth() &&
+    d.getFullYear() === now.getFullYear();
+  if (sameDay) {
+    return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function setStatus(message: string, isError = false): void {
+  const banner = el<HTMLDivElement>('wm-status-banner');
+  if (!message) {
+    banner.classList.add('hidden');
+    return;
+  }
+  banner.textContent = message;
+  banner.className = isError
+    ? 'px-4 py-2 text-sm bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200 border-b border-red-200 dark:border-red-800'
+    : 'px-4 py-2 text-sm bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200 border-b border-emerald-200 dark:border-emerald-800';
+  window.setTimeout(() => banner.classList.add('hidden'), 5000);
+}
+
+function renderMailboxSelector(): void {
+  const select = el<HTMLSelectElement>('wm-mailbox-select');
+  select.innerHTML = '';
+
+  if (state.mailboxes.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'Nenhuma caixa vinculada';
+    select.appendChild(opt);
+    select.disabled = true;
+    return;
+  }
+
+  select.disabled = false;
+  for (const box of state.mailboxes) {
+    const opt = document.createElement('option');
+    opt.value = box.address;
+    opt.textContent = box.displayName ? `${box.displayName} (${box.address})` : box.address;
+    if (box.address === state.activeMailbox) opt.selected = true;
+    select.appendChild(opt);
+  }
+}
+
+function renderFolderCounts(): void {
+  const unreadInbox = state.messages.filter((m) => m.folder === 'inbox' && !m.isRead).length;
+  const draftsCount = state.messages.filter((m) => m.folder === 'drafts').length;
+  el<HTMLSpanElement>('wm-count-inbox').textContent = unreadInbox > 0 ? String(unreadInbox) : '';
+  el<HTMLSpanElement>('wm-count-drafts').textContent = draftsCount > 0 ? String(draftsCount) : '';
+
+  document.querySelectorAll<HTMLButtonElement>('[data-folder]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.folder === state.activeFolder);
+  });
+}
+
+function getFilteredMessages(): EmailMessage[] {
+  const q = state.searchQuery.trim().toLowerCase();
+  return state.messages.filter((msg) => {
+    if (msg.folder !== state.activeFolder) return false;
+    if (!q) return true;
+    const hay = [
+      msg.subject,
+      msg.from?.name || '',
+      msg.from?.address || '',
+      msg.snippet || '',
+      ...(msg.to || []).map((t) => t.address),
+    ]
+      .join(' ')
+      .toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+function renderMessageList(): void {
+  const container = el<HTMLDivElement>('wm-message-list');
+  const filtered = getFilteredMessages();
+
+  if (!state.activeMailbox) {
+    container.innerHTML = `
+      <div class="p-6 text-center text-sm text-gray-500 dark:text-gray-400">
+        <i class="fas fa-envelope-open-text text-3xl mb-3 opacity-40"></i>
+        <p class="font-semibold mb-1">Nenhuma caixa @southsea.com.br vinculada.</p>
+        <p>Peça ao administrador para criar e vincular um endereço em <strong>Admin → Caixas de E-mail</strong>.</p>
+      </div>
+    `;
+    return;
+  }
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="p-6 text-center text-sm text-gray-500 dark:text-gray-400">
+        <i class="fas fa-inbox text-2xl mb-2 opacity-40"></i>
+        <p>Nenhuma mensagem nesta pasta.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = filtered
+    .map((msg) => {
+      const isSelected = msg.id === state.activeMessageId;
+      const isUnread = !msg.isRead && msg.folder === 'inbox';
+      const senderLabel =
+        msg.folder === 'sent'
+          ? `Para: ${msg.to.map((t) => t.address).join(', ')}`
+          : msg.from.name || msg.from.address;
+      const attachIcon = msg.attachments?.length
+        ? `<i class="fas fa-paperclip text-xs opacity-60 ml-1" title="${msg.attachments.length} anexo(s)"></i>`
+        : '';
+
+      return `
+        <button
+          type="button"
+          data-msg-id="${escapeHtml(msg.id || '')}"
+          class="webmail-list-item w-full text-left px-4 py-3 hover:bg-gray-100 dark:hover:bg-gray-800/70 ${
+            isUnread ? 'unread bg-blue-50/40 dark:bg-blue-950/20' : ''
+          } ${isSelected ? 'active' : ''}"
+        >
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="truncate text-sm ${isUnread ? 'font-bold text-gray-900 dark:text-white' : 'font-medium text-gray-700 dark:text-gray-300'}">
+              ${escapeHtml(senderLabel)}
+            </span>
+            <span class="text-xs text-gray-400 shrink-0">${formatDate(msg.receivedAt || msg.sentAt || msg.createdAt)}</span>
+          </div>
+          <div class="flex items-center justify-between gap-1">
+            <span class="truncate text-sm ${isUnread ? 'font-semibold text-gray-900 dark:text-white' : 'text-gray-600 dark:text-gray-300'}">
+              ${escapeHtml(msg.subject || '(Sem assunto)')}
+            </span>
+            ${attachIcon}
+          </div>
+          <p class="truncate text-xs text-gray-500 dark:text-gray-400 mt-0.5">${escapeHtml(msg.snippet || '')}</p>
+        </button>
+      `;
+    })
+    .join('');
+
+  container.querySelectorAll<HTMLButtonElement>('[data-msg-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.msgId;
+      if (id) void openMessage(id);
+    });
+  });
+}
+
+function renderReadingPane(): void {
+  const pane = el<HTMLDivElement>('wm-reading-pane');
+  const msg = state.messages.find((m) => m.id === state.activeMessageId);
+
+  if (!msg) {
+    pane.innerHTML = `
+      <div class="h-full flex flex-col items-center justify-center text-gray-400 dark:text-gray-500 p-8 text-center">
+        <i class="fas fa-envelope text-5xl mb-4 opacity-30"></i>
+        <p class="text-base font-medium">Selecione uma mensagem para ler</p>
+        <p class="text-sm mt-1">Ou clique em <strong>Novo E-mail</strong> para enviar uma mensagem.</p>
+      </div>
+    `;
+    return;
+  }
+
+  const sanitizedHtml = msg.htmlBody
+    ? DOMPurify.sanitize(msg.htmlBody, { USE_PROFILES: { html: true } })
+    : '';
+
+  const attachmentsHtml = msg.attachments?.length
+    ? `
+      <div class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+        <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
+          Anexos (${msg.attachments.length})
+        </p>
+        <div class="flex flex-wrap gap-2">
+          ${msg.attachments
+            .map((att) =>
+              att.downloadUrl
+                ? `<a href="${escapeHtml(att.downloadUrl)}" target="_blank" rel="noopener noreferrer"
+                     class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-xs">
+                     <i class="fas fa-paperclip text-blue-500"></i>
+                     <span>${escapeHtml(att.filename)}</span>
+                     <span class="text-gray-400">(${formatBytes(att.size)})</span>
+                   </a>`
+                : `<span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs opacity-70">
+                     <i class="fas fa-paperclip"></i>
+                     <span>${escapeHtml(att.filename)} (${formatBytes(att.size)})</span>
+                   </span>`
+            )
+            .join('')}
+        </div>
+      </div>
+    `
+    : '';
+
+  pane.innerHTML = `
+    <div class="p-6 flex flex-col h-full overflow-y-auto">
+      <div class="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-gray-200 dark:border-gray-700">
+        <div>
+          <h2 class="text-xl font-bold text-gray-900 dark:text-white">${escapeHtml(msg.subject || '(Sem assunto)')}</h2>
+          <div class="mt-2 text-sm text-gray-600 dark:text-gray-300 space-y-0.5">
+            <p><span class="font-semibold">De:</span> ${escapeHtml(msg.from.name ? `${msg.from.name} <${msg.from.address}>` : msg.from.address)}</p>
+            <p><span class="font-semibold">Para:</span> ${escapeHtml(msg.to.map((t) => t.address).join(', '))}</p>
+            ${msg.cc?.length ? `<p><span class="font-semibold">Cc:</span> ${escapeHtml(msg.cc.map((t) => t.address).join(', '))}</p>` : ''}
+            <p class="text-xs text-gray-400">${new Date(msg.receivedAt || msg.sentAt || msg.createdAt).toLocaleString('pt-BR')}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="wm-reply-btn" class="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold hover:opacity-90">
+            <i class="fas fa-reply mr-1"></i> Responder
+          </button>
+          <button id="wm-forward-btn" class="px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 text-xs font-semibold hover:bg-gray-100 dark:hover:bg-gray-800">
+            <i class="fas fa-share mr-1"></i> Encaminhar
+          </button>
+          <button id="wm-trash-btn" class="px-3 py-1.5 rounded-lg border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-900/30">
+            <i class="fas fa-trash mr-1"></i> ${msg.folder === 'trash' ? 'Excluir' : 'Lixeira'}
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-5 flex-1">
+        ${
+          sanitizedHtml
+            ? `<iframe id="wm-html-frame" class="webmail-iframe" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>`
+            : `<pre class="whitespace-pre-wrap font-sans text-sm leading-relaxed text-gray-800 dark:text-gray-200">${escapeHtml(msg.textBody || '')}</pre>`
+        }
+      </div>
+
+      ${attachmentsHtml}
+    </div>
+  `;
+
+  if (sanitizedHtml) {
+    const iframe = document.getElementById('wm-html-frame') as HTMLIFrameElement | null;
+    if (iframe) {
+      iframe.srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.5;color:#1e293b;padding:16px;margin:0;}img{max-width:100%;height:auto;}</style></head><body>${sanitizedHtml}</body></html>`;
+    }
+  }
+
+  document.getElementById('wm-reply-btn')?.addEventListener('click', () => openComposer('reply', msg));
+  document.getElementById('wm-forward-btn')?.addEventListener('click', () => openComposer('forward', msg));
+  document.getElementById('wm-trash-btn')?.addEventListener('click', () => void moveOrDelete(msg));
+}
+
+async function openMessage(messageId: string): Promise<void> {
+  state.activeMessageId = messageId;
+  renderMessageList();
+  renderReadingPane();
+
+  const msg = state.messages.find((m) => m.id === messageId);
+  if (msg && !msg.isRead && state.activeMailbox) {
+    try {
+      await updateDoc(doc(db, 'mailboxes', state.activeMailbox, 'messages', messageId), {
+        isRead: true,
+      });
+    } catch (err) {
+      console.error('Erro ao marcar como lido:', err);
+    }
+  }
+}
+
+async function moveOrDelete(msg: EmailMessage): Promise<void> {
+  if (!state.activeMailbox || !msg.id) return;
+  const ref = doc(db, 'mailboxes', state.activeMailbox, 'messages', msg.id);
+  try {
+    if (msg.folder === 'trash') {
+      if (!window.confirm('Excluir permanentemente esta mensagem?')) return;
+      await deleteDoc(ref);
+      setStatus('Mensagem excluída permanentemente.');
+    } else {
+      await updateDoc(ref, { folder: 'trash' });
+      setStatus('Mensagem movida para a Lixeira.');
+    }
+    state.activeMessageId = null;
+    renderReadingPane();
+  } catch (err) {
+    console.error(err);
+    setStatus('Erro ao atualizar mensagem.', true);
+  }
+}
+
+function subscribeMessages(mailbox: string): void {
+  if (state.unsubscribeMessages) {
+    state.unsubscribeMessages();
+    state.unsubscribeMessages = null;
+  }
+
+  const q = query(
+    collection(db, 'mailboxes', mailbox, 'messages'),
+    orderBy('createdAt', 'desc')
+  );
+
+  state.unsubscribeMessages = onSnapshot(
+    q,
+    (snap: { docs: Array<{ id: string; data: () => Omit<EmailMessage, 'id'> }> }) => {
+      state.messages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderFolderCounts();
+      renderMessageList();
+      if (state.activeMessageId && !state.messages.some((m) => m.id === state.activeMessageId)) {
+        state.activeMessageId = null;
+      }
+      renderReadingPane();
+    },
+    (err: unknown) => {
+      console.error('Erro ao carregar mensagens:', err);
+      setStatus('Erro ao carregar mensagens da caixa selecionada.', true);
+    }
+  );
+}
+
+async function loadMailboxes(user: CurrentUser): Promise<void> {
+  try {
+    const boxesMap = new Map<string, Mailbox>();
+    const normalizedEmail = user.email.toLowerCase();
+    const isAdmin = (user.role || '').toLowerCase() === 'admin';
+
+    if (isAdmin) {
+      const allSnap = await getDocs(collection(db, 'mailboxes'));
+      allSnap.forEach((d: { id: string; data: () => Mailbox }) => {
+        const data = d.data();
+        if (data.active !== false) boxesMap.set(d.id, { ...data, address: d.id });
+      });
+    } else {
+      const byUid = await getDocs(
+        query(collection(db, 'mailboxes'), where('owners', 'array-contains', user.uid))
+      );
+      byUid.forEach((d: { id: string; data: () => Mailbox }) => {
+        const data = d.data();
+        if (data.active !== false) boxesMap.set(d.id, { ...data, address: d.id });
+      });
+
+      const byEmail = await getDocs(
+        query(collection(db, 'mailboxes'), where('owners', 'array-contains', normalizedEmail))
+      );
+      byEmail.forEach((d: { id: string; data: () => Mailbox }) => {
+        const data = d.data();
+        if (data.active !== false) boxesMap.set(d.id, { ...data, address: d.id });
+      });
+    }
+
+    state.mailboxes = Array.from(boxesMap.values()).sort((a, b) =>
+      a.address.localeCompare(b.address)
+    );
+
+    if (!state.activeMailbox && state.mailboxes.length > 0) {
+      state.activeMailbox = state.mailboxes[0].address;
+    }
+
+    renderMailboxSelector();
+    if (state.activeMailbox) {
+      subscribeMessages(state.activeMailbox);
+    } else {
+      renderMessageList();
+    }
+  } catch (err) {
+    console.error('Erro ao carregar caixas de e-mail:', err);
+    setStatus('Não foi possível carregar suas caixas de e-mail.', true);
+  }
+}
+
+function renderPendingAttachments(): void {
+  const list = el<HTMLDivElement>('wm-compose-attachments-list');
+  if (state.pendingAttachments.length === 0) {
+    list.innerHTML = '';
+    return;
+  }
+  list.innerHTML = state.pendingAttachments
+    .map(
+      (att, idx) => `
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gray-100 dark:bg-gray-700 text-xs">
+        <i class="fas fa-paperclip text-blue-500"></i>
+        ${escapeHtml(att.filename)} (${formatBytes(att.size)})
+        <button type="button" data-remove-att="${idx}" class="text-red-500 hover:text-red-700 ml-1">&times;</button>
+      </span>
+    `
+    )
+    .join('');
+
+  list.querySelectorAll<HTMLButtonElement>('[data-remove-att]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.removeAtt);
+      state.pendingAttachments.splice(idx, 1);
+      renderPendingAttachments();
+    });
+  });
+}
+
+function openComposer(mode: 'new' | 'reply' | 'forward' = 'new', refMsg?: EmailMessage): void {
+  if (!state.activeMailbox) {
+    setStatus('Nenhuma caixa de e-mail vinculada para enviar.', true);
+    return;
+  }
+
+  state.pendingAttachments = [];
+  renderPendingAttachments();
+  state.replyContext = null;
+
+  const toInput = el<HTMLInputElement>('wm-compose-to');
+  const ccInput = el<HTMLInputElement>('wm-compose-cc');
+  const subjectInput = el<HTMLInputElement>('wm-compose-subject');
+  const bodyInput = el<HTMLTextAreaElement>('wm-compose-body');
+  const fromLabel = el<HTMLSpanElement>('wm-compose-from');
+
+  fromLabel.textContent = state.activeMailbox;
+  ccInput.value = '';
+
+  if (mode === 'reply' && refMsg) {
+    toInput.value = refMsg.from.address;
+    subjectInput.value = /^re:/i.test(refMsg.subject) ? refMsg.subject : `Re: ${refMsg.subject}`;
+    bodyInput.value = `\n\n--- Em ${new Date(refMsg.createdAt).toLocaleString('pt-BR')}, ${refMsg.from.address} escreveu: ---\n${refMsg.textBody || ''}`;
+    state.replyContext = {
+      inReplyTo: refMsg.messageIdHeader,
+      threadId: refMsg.threadId,
+      references: [...(refMsg.references ?? []), ...(refMsg.messageIdHeader ? [refMsg.messageIdHeader] : [])],
+    };
+  } else if (mode === 'forward' && refMsg) {
+    toInput.value = '';
+    subjectInput.value = /^fwd:/i.test(refMsg.subject) ? refMsg.subject : `Fwd: ${refMsg.subject}`;
+    bodyInput.value = `\n\n--- Mensagem encaminhada ---\nDe: ${refMsg.from.address}\nAssunto: ${refMsg.subject}\n\n${refMsg.textBody || ''}`;
+  } else {
+    toInput.value = '';
+    subjectInput.value = '';
+    bodyInput.value = '';
+  }
+
+  el<HTMLDivElement>('wm-compose-modal').classList.remove('hidden');
+  el<HTMLDivElement>('wm-compose-modal').classList.add('flex');
+}
+
+function closeComposer(): void {
+  const modal = el<HTMLDivElement>('wm-compose-modal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const comma = result.indexOf(',');
+      resolve(comma >= 0 ? result.slice(comma + 1) : result);
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleSendEmail(event: Event): Promise<void> {
+  event.preventDefault();
+  if (!state.activeMailbox || !auth.currentUser) {
+    setStatus('Sessão inválida. Faça login novamente.', true);
+    return;
+  }
+
+  const sendBtn = el<HTMLButtonElement>('wm-send-btn');
+  const to = el<HTMLInputElement>('wm-compose-to')
+    .value.split(/[,;\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const cc = el<HTMLInputElement>('wm-compose-cc')
+    .value.split(/[,;\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const subject = el<HTMLInputElement>('wm-compose-subject').value.trim();
+  const text = el<HTMLTextAreaElement>('wm-compose-body').value;
+
+  if (to.length === 0) {
+    setStatus('Informe ao menos um destinatário.', true);
+    return;
+  }
+
+  const activeBox = state.mailboxes.find((b) => b.address === state.activeMailbox);
+  const escapedHtml = escapeHtml(text).replace(/\n/g, '<br>');
+  const html = activeBox?.signatureHtml
+    ? `<div style="font-family:Inter,sans-serif;font-size:14px;">${escapedHtml}<br><br>${activeBox.signatureHtml}</div>`
+    : `<div style="font-family:Inter,sans-serif;font-size:14px;">${escapedHtml}</div>`;
+
+  sendBtn.disabled = true;
+  sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Enviando...';
+
+  try {
+    const idToken = await auth.currentUser.getIdToken();
+    const res = await fetch('/api/email-send', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({
+        fromAddress: state.activeMailbox,
+        to,
+        ...(cc.length ? { cc } : {}),
+        subject: subject || '(Sem assunto)',
+        text,
+        html,
+        ...(state.replyContext?.inReplyTo ? { inReplyTo: state.replyContext.inReplyTo } : {}),
+        ...(state.replyContext?.threadId ? { threadId: state.replyContext.threadId } : {}),
+        ...(state.replyContext?.references?.length ? { references: state.replyContext.references } : {}),
+        ...(state.pendingAttachments.length
+          ? {
+              attachments: state.pendingAttachments.map((a) => ({
+                filename: a.filename,
+                contentType: a.contentType,
+                contentBase64: a.contentBase64,
+              })),
+            }
+          : {}),
+      }),
+    });
+
+    const data = (await res.json()) as { error?: string };
+    if (!res.ok) {
+      throw new Error(data.error || `Erro HTTP ${res.status}`);
+    }
+
+    closeComposer();
+    setStatus('E-mail enviado com sucesso!');
+  } catch (err) {
+    console.error('Erro ao enviar:', err);
+    setStatus(err instanceof Error ? err.message : 'Erro ao enviar e-mail.', true);
+  } finally {
+    sendBtn.disabled = false;
+    sendBtn.innerHTML = '<i class="fas fa-paper-plane mr-1"></i> Enviar';
+  }
+}
+
+async function handleSaveDraft(): Promise<void> {
+  if (!state.activeMailbox) return;
+  const to = el<HTMLInputElement>('wm-compose-to')
+    .value.split(/[,;\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((address) => ({ address }));
+  const subject = el<HTMLInputElement>('wm-compose-subject').value.trim();
+  const textBody = el<HTMLTextAreaElement>('wm-compose-body').value;
+
+  try {
+    await addDoc(collection(db, 'mailboxes', state.activeMailbox, 'messages'), {
+      mailbox: state.activeMailbox,
+      folder: 'drafts',
+      from: { address: state.activeMailbox },
+      to,
+      subject: subject || '(Rascunho sem assunto)',
+      snippet: textBody.slice(0, 140),
+      textBody,
+      attachments: [],
+      isRead: true,
+      threadId: `draft_${Date.now()}`,
+      createdAt: new Date().toISOString(),
+    });
+    closeComposer();
+    setStatus('Rascunho salvo.');
+  } catch (err) {
+    console.error(err);
+    setStatus('Erro ao salvar rascunho.', true);
+  }
+}
+
+function bindEvents(): void {
+  el<HTMLButtonElement>('wm-compose-btn').addEventListener('click', () => openComposer('new'));
+  el<HTMLButtonElement>('wm-compose-close').addEventListener('click', closeComposer);
+  el<HTMLButtonElement>('wm-save-draft-btn').addEventListener('click', () => void handleSaveDraft());
+  el<HTMLFormElement>('wm-compose-form').addEventListener('submit', (e) => void handleSendEmail(e));
+
+  el<HTMLSelectElement>('wm-mailbox-select').addEventListener('change', (e) => {
+    const target = e.target as HTMLSelectElement;
+    if (!target.value) return;
+    state.activeMailbox = target.value;
+    state.activeMessageId = null;
+    subscribeMessages(target.value);
+  });
+
+  el<HTMLInputElement>('wm-search-input').addEventListener('input', (e) => {
+    state.searchQuery = (e.target as HTMLInputElement).value;
+    renderMessageList();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-folder]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const folder = btn.dataset.folder as EmailFolder | undefined;
+      if (!folder) return;
+      state.activeFolder = folder;
+      state.activeMessageId = null;
+      renderFolderCounts();
+      renderMessageList();
+      renderReadingPane();
+    });
+  });
+
+  el<HTMLInputElement>('wm-compose-files').addEventListener('change', async (e) => {
+    const input = e.target as HTMLInputElement;
+    const files = Array.from(input.files || []);
+    for (const file of files) {
+      if (file.size > 5 * 1024 * 1024) {
+        setStatus(`Arquivo "${file.name}" excede 5 MB.`, true);
+        continue;
+      }
+      const contentBase64 = await readFileAsBase64(file);
+      state.pendingAttachments.push({
+        filename: file.name,
+        contentType: file.type || 'application/octet-stream',
+        size: file.size,
+        contentBase64,
+      });
+    }
+    input.value = '';
+    renderPendingAttachments();
+  });
+}
+
+function init(): void {
+  loadComponents(() => {
+    bindEvents();
+
+    const sessionRaw = sessionStorage.getItem('currentUser');
+    const sessionUser = sessionRaw ? (JSON.parse(sessionRaw) as Partial<CurrentUser>) : null;
+
+    onAuthStateChanged(auth, async (fbUser: { uid: string; email: string | null } | null) => {
+      const email = fbUser?.email || sessionUser?.email || '';
+      if (!fbUser && !sessionUser) {
+        window.location.href = 'login.html';
+        return;
+      }
+
+      state.user = {
+        uid: fbUser?.uid || sessionUser?.uid || email,
+        email,
+        name: sessionUser?.name,
+        role: sessionUser?.role,
+      };
+
+      await loadMailboxes(state.user);
+    });
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}

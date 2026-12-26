@@ -563,6 +563,7 @@ function setupAdminPage() {
         ['tab-usuarios', 'section-usuarios'],
         ['tab-servicos', 'section-servicos'],
         ['tab-whitelabel', 'section-whitelabel'],
+        ['tab-webmail', 'section-webmail'],
     ].map(([t, p]) => ({ tab: $(t), panel: $(p) }));
 
     function selectTab(targetTab, { moveFocus = false } = {}) {
@@ -591,6 +592,106 @@ function setupAdminPage() {
         }
     });
 
+    // ---------- WEBMAIL MAILBOXES ----------
+
+    const mailboxesTbody = $('mailboxes-table-body');
+    const mailboxForm = $('mailbox-form');
+
+    async function loadMailboxesAdmin() {
+        if (!mailboxesTbody) return;
+        try {
+            const snap = await getDocs(collection(db, 'mailboxes'));
+            const rows = [];
+            snap.forEach((d) => rows.push({ address: d.id, ...d.data() }));
+            rows.sort((a, b) => a.address.localeCompare(b.address));
+
+            if (rows.length === 0) {
+                mailboxesTbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Nenhuma caixa cadastrada ainda.</td></tr>';
+                return;
+            }
+
+            mailboxesTbody.innerHTML = rows.map((mb) => {
+                const owners = Array.isArray(mb.owners) ? mb.owners.join(', ') : '';
+                const badge = mb.active !== false
+                    ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">Ativa</span>'
+                    : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-500/10 text-slate-600 dark:text-slate-300">Inativa</span>';
+                return `
+                    <tr>
+                        <td class="py-2.5 pr-3 font-semibold">${mb.address}</td>
+                        <td class="py-2.5 pr-3">${mb.displayName || ''}</td>
+                        <td class="py-2.5 pr-3 text-xs text-slate-500">${owners}</td>
+                        <td class="py-2.5 pr-3">${badge}</td>
+                        <td class="py-2.5 text-right space-x-2 whitespace-nowrap">
+                            <button type="button" data-mb-edit="${mb.address}" class="text-xs font-semibold text-blue-600 hover:underline">Editar</button>
+                            <button type="button" data-mb-delete="${mb.address}" class="text-xs font-semibold text-red-600 hover:underline">Excluir</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            mailboxesTbody.querySelectorAll('[data-mb-edit]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const addr = btn.dataset.mbEdit;
+                    const mb = rows.find((r) => r.address === addr);
+                    if (!mb) return;
+                    $('mb-address').value = addr.replace(/@southsea\.com\.br$/i, '');
+                    $('mb-display-name').value = mb.displayName || '';
+                    $('mb-owners').value = Array.isArray(mb.owners) ? mb.owners.join(', ') : '';
+                    $('mb-signature').value = mb.signatureHtml || '';
+                    $('mb-active').checked = mb.active !== false;
+                });
+            });
+
+            mailboxesTbody.querySelectorAll('[data-mb-delete]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const addr = btn.dataset.mbDelete;
+                    const ok = await showConfirmationModal(`Excluir a caixa ${addr}?`);
+                    if (!ok) return;
+                    await deleteDoc(doc(db, 'mailboxes', addr));
+                    showNotification('Caixa removida.', 'success');
+                    loadMailboxesAdmin();
+                });
+            });
+        } catch (err) {
+            console.error('Erro ao carregar caixas:', err);
+            mailboxesTbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-red-500">Erro ao carregar caixas (verifique permissões de Admin).</td></tr>';
+        }
+    }
+
+    if (mailboxForm) {
+        mailboxForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const rawLocal = $('mb-address').value.trim().toLowerCase().replace(/@southsea\.com\.br$/i, '');
+            if (!/^[a-z0-9._-]+$/.test(rawLocal)) {
+                showNotification('Endereço inválido. Use apenas letras, números, ponto, hífen ou underline.', 'error');
+                return;
+            }
+            const address = `${rawLocal}@southsea.com.br`;
+            const displayName = $('mb-display-name').value.trim() || rawLocal;
+            const owners = $('mb-owners').value.split(/[,;\s]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
+            const signatureHtml = $('mb-signature').value.trim();
+            const active = $('mb-active').checked;
+
+            try {
+                await setDoc(doc(db, 'mailboxes', address), {
+                    address,
+                    displayName,
+                    owners,
+                    signatureHtml,
+                    active,
+                    createdAt: new Date().toISOString(),
+                }, { merge: true });
+                mailboxForm.reset();
+                $('mb-active').checked = true;
+                showNotification(`Caixa ${address} salva!`, 'success');
+                loadMailboxesAdmin();
+            } catch (err) {
+                console.error('Erro ao salvar caixa:', err);
+                showNotification('Erro ao salvar caixa de e-mail.', 'error');
+            }
+        });
+    }
+
     // ---------- INIT ----------
 
     setFormMode('create');
@@ -598,6 +699,7 @@ function setupAdminPage() {
     loadUsers();
     renderServices();
     populateWhitelabelForm();
+    loadMailboxesAdmin();
     setupUIListeners();
 }
 
