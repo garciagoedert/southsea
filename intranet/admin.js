@@ -703,6 +703,9 @@ function setupAdminPage() {
     onAuthStateChanged(auth, (fbUser) => {
         if (fbUser) {
             loadMailboxesAdmin();
+        } else if (mailboxesTbody) {
+            const reason = sessionStorage.getItem('fbAuthError') || 'faça login novamente em login.html';
+            mailboxesTbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-red-500">Sessão Firebase Auth não iniciada (${reason}).</td></tr>`;
         }
     });
     setupUIListeners();

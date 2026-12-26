@@ -8,15 +8,21 @@ import {
 async function ensureFirebaseAuthSession(email, password) {
     try {
         await signInWithEmailAndPassword(auth, email, password);
+        sessionStorage.removeItem('fbAuthError');
     } catch (err) {
         if (err && (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential')) {
             try {
                 await createUserWithEmailAndPassword(auth, email, password);
+                sessionStorage.removeItem('fbAuthError');
             } catch (createErr) {
-                console.warn('Não foi possível criar sessão no Firebase Auth:', createErr?.code || createErr);
+                const code = createErr?.code || String(createErr);
+                sessionStorage.setItem('fbAuthError', code);
+                console.warn('Não foi possível criar sessão no Firebase Auth:', code);
             }
         } else {
-            console.warn('Falha ao sincronizar Firebase Auth:', err?.code || err);
+            const code = err?.code || String(err);
+            sessionStorage.setItem('fbAuthError', code);
+            console.warn('Falha ao sincronizar Firebase Auth:', code);
         }
     }
 }
