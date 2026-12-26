@@ -1,9 +1,10 @@
 name = "southsea-email-inbound"
 main = "src/index.ts"
 compatibility_date = "2025-02-01"
+workers_dev = false
 
 [vars]
-INBOUND_WEBHOOK_URL = "https://southsea.com.br/api/email-inbound"
+INBOUND_WEBHOOK_URL = "https://www.southsea.com.br/api/email-inbound"
 
 # Configure o segredo com:
 # npx wrangler secret put INBOUND_EMAIL_SECRET
