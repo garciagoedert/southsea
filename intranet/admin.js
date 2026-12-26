@@ -1,5 +1,6 @@
 import { loadComponents, setupUIListeners, showConfirmationModal, showNotification } from './common-ui.js';
-import { db } from './firebase-config.js';
+import { db, auth } from './firebase-config.js';
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import {
     doc, setDoc, getDoc, addDoc, collection, getDocs, deleteDoc, serverTimestamp, query, orderBy
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -654,7 +655,7 @@ function setupAdminPage() {
             });
         } catch (err) {
             console.error('Erro ao carregar caixas:', err);
-            mailboxesTbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-red-500">Erro ao carregar caixas (verifique permissões de Admin).</td></tr>';
+            mailboxesTbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-red-500">Erro ao carregar caixas (${auth.currentUser?.email ? `logado como ${auth.currentUser.email}` : 'sessão Firebase Auth sem e-mail'}).</td></tr>`;
         }
     }
 
@@ -699,7 +700,11 @@ function setupAdminPage() {
     loadUsers();
     renderServices();
     populateWhitelabelForm();
-    loadMailboxesAdmin();
+    onAuthStateChanged(auth, (fbUser) => {
+        if (fbUser) {
+            loadMailboxesAdmin();
+        }
+    });
     setupUIListeners();
 }
 
