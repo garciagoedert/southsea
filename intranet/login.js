@@ -1,11 +1,30 @@
 import { findUser } from './auth.js';
 import { auth } from './firebase-config.js';
 import {
+    signInWithCustomToken,
     signInWithEmailAndPassword,
     createUserWithEmailAndPassword
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
 async function ensureFirebaseAuthSession(email, password) {
+    try {
+        const res = await fetch('/api/auth-sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+        });
+        if (res.ok) {
+            const data = await res.json();
+            if (data.token) {
+                await signInWithCustomToken(auth, data.token);
+                sessionStorage.removeItem('fbAuthError');
+                return;
+            }
+        }
+    } catch (syncErr) {
+        console.warn('Fallback após falha em /api/auth-sync:', syncErr);
+    }
+
     try {
         await signInWithEmailAndPassword(auth, email, password);
         sessionStorage.removeItem('fbAuthError');
