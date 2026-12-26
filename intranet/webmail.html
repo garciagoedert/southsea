@@ -104,7 +104,10 @@
 
         <form id="wm-compose-form" class="p-5 space-y-3 overflow-y-auto flex-1 flex flex-col">
             <input id="wm-compose-to" type="text" placeholder="Para (separe múltiplos por vírgula)" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
-            <input id="wm-compose-cc" type="text" placeholder="Cc (opcional)" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="wm-compose-cc" type="text" placeholder="Cc (opcional)" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <input id="wm-compose-bcc" type="text" placeholder="Cco (cópia oculta, opcional)" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
             <input id="wm-compose-subject" type="text" placeholder="Assunto" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
 
             <!-- Seletor de modo: Visual / HTML / Prévia -->

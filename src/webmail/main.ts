@@ -298,6 +298,7 @@ function renderReadingPane(): void {
             <p><span class="font-semibold">De:</span> ${escapeHtml(msg.from.name ? `${msg.from.name} <${msg.from.address}>` : msg.from.address)}</p>
             <p><span class="font-semibold">Para:</span> ${escapeHtml(msg.to.map((t) => t.address).join(', '))}</p>
             ${msg.cc?.length ? `<p><span class="font-semibold">Cc:</span> ${escapeHtml(msg.cc.map((t) => t.address).join(', '))}</p>` : ''}
+            ${msg.bcc?.length ? `<p><span class="font-semibold">Cco:</span> ${escapeHtml(msg.bcc.map((t) => t.address).join(', '))}</p>` : ''}
             <p class="text-xs text-gray-400">${new Date(msg.receivedAt || msg.sentAt || msg.createdAt).toLocaleString('pt-BR')}</p>
           </div>
         </div>
@@ -545,6 +546,7 @@ function openComposer(mode: 'new' | 'reply' | 'forward' = 'new', refMsg?: EmailM
 
   const toInput = el<HTMLInputElement>('wm-compose-to');
   const ccInput = el<HTMLInputElement>('wm-compose-cc');
+  const bccInput = el<HTMLInputElement>('wm-compose-bcc');
   const subjectInput = el<HTMLInputElement>('wm-compose-subject');
   const visual = el<HTMLDivElement>('wm-compose-visual');
   const bodyInput = el<HTMLTextAreaElement>('wm-compose-body');
@@ -552,6 +554,7 @@ function openComposer(mode: 'new' | 'reply' | 'forward' = 'new', refMsg?: EmailM
 
   fromLabel.textContent = state.activeMailbox;
   ccInput.value = '';
+  bccInput.value = '';
 
   let initialHtml = '';
   if (mode === 'reply' && refMsg) {
@@ -624,6 +627,10 @@ async function handleSendEmail(event: Event): Promise<void> {
     .value.split(/[,;\s]+/)
     .map((s) => s.trim())
     .filter(Boolean);
+  const bcc = el<HTMLInputElement>('wm-compose-bcc')
+    .value.split(/[,;\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
   const subject = el<HTMLInputElement>('wm-compose-subject').value.trim();
   const rawHtml = getComposerHtml();
   const text = getComposerPlainText(rawHtml);
@@ -650,6 +657,7 @@ async function handleSendEmail(event: Event): Promise<void> {
         fromAddress: state.activeMailbox,
         to,
         ...(cc.length ? { cc } : {}),
+        ...(bcc.length ? { bcc } : {}),
         subject: subject || '(Sem assunto)',
         text,
         html,
