@@ -37,6 +37,8 @@ interface PendingAttachment {
   contentBase64: string;
 }
 
+type EditorMode = 'visual' | 'html' | 'preview';
+
 interface WebmailState {
   user: CurrentUser | null;
   mailboxes: Mailbox[];
@@ -45,6 +47,7 @@ interface WebmailState {
   messages: EmailMessage[];
   activeMessageId: string | null;
   searchQuery: string;
+  editorMode: EditorMode;
   unsubscribeMessages: (() => void) | null;
   replyContext: {
     inReplyTo?: string;
@@ -62,6 +65,7 @@ const state: WebmailState = {
   messages: [],
   activeMessageId: null,
   searchQuery: '',
+  editorMode: 'visual',
   unsubscribeMessages: null,
   replyContext: null,
   pendingAttachments: [],
@@ -477,6 +481,58 @@ function renderPendingAttachments(): void {
   });
 }
 
+function getComposerHtml(): string {
+  const visual = el<HTMLDivElement>('wm-compose-visual');
+  const htmlArea = el<HTMLTextAreaElement>('wm-compose-body');
+  if (state.editorMode === 'html') return htmlArea.value;
+  if (state.editorMode === 'preview') return htmlArea.value || visual.innerHTML;
+  return visual.innerHTML;
+}
+
+function getComposerPlainText(html: string): string {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  return (tmp.textContent || tmp.innerText || '').trim();
+}
+
+function buildFinalHtml(rawHtml: string): string {
+  const activeBox = state.mailboxes.find((b) => b.address === state.activeMailbox);
+  const sig = activeBox?.signatureHtml ? `<br><br>${activeBox.signatureHtml}` : '';
+  return rawHtml + sig;
+}
+
+function setEditorMode(mode: EditorMode): void {
+  const visual = el<HTMLDivElement>('wm-compose-visual');
+  const htmlArea = el<HTMLTextAreaElement>('wm-compose-body');
+  const preview = el<HTMLIFrameElement>('wm-compose-preview');
+  const toolbar = el<HTMLDivElement>('wm-rich-toolbar');
+
+  // Sincroniza conteúdo ao trocar de aba
+  if (state.editorMode === 'visual' && mode !== 'visual') {
+    htmlArea.value = visual.innerHTML;
+  } else if (state.editorMode === 'html' && mode === 'visual') {
+    visual.innerHTML = DOMPurify.sanitize(htmlArea.value, { USE_PROFILES: { html: true } });
+  }
+
+  state.editorMode = mode;
+
+  document.querySelectorAll<HTMLButtonElement>('[data-editor-mode]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.editorMode === mode);
+  });
+
+  visual.classList.toggle('hidden', mode !== 'visual');
+  htmlArea.classList.toggle('hidden', mode !== 'html');
+  preview.classList.toggle('hidden', mode !== 'preview');
+  toolbar.classList.toggle('hidden', mode !== 'visual');
+
+  if (mode === 'preview') {
+    const safe = DOMPurify.sanitize(buildFinalHtml(htmlArea.value || visual.innerHTML), {
+      USE_PROFILES: { html: true },
+    });
+    preview.srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.5;color:#1e293b;padding:16px;margin:0;}img{max-width:100%;height:auto;}</style></head><body>${safe}</body></html>`;
+  }
+}
+
 function openComposer(mode: 'new' | 'reply' | 'forward' = 'new', refMsg?: EmailMessage): void {
   if (!state.activeMailbox) {
     setStatus('Nenhuma caixa de e-mail vinculada para enviar.', true);
@@ -490,16 +546,19 @@ function openComposer(mode: 'new' | 'reply' | 'forward' = 'new', refMsg?: EmailM
   const toInput = el<HTMLInputElement>('wm-compose-to');
   const ccInput = el<HTMLInputElement>('wm-compose-cc');
   const subjectInput = el<HTMLInputElement>('wm-compose-subject');
+  const visual = el<HTMLDivElement>('wm-compose-visual');
   const bodyInput = el<HTMLTextAreaElement>('wm-compose-body');
   const fromLabel = el<HTMLSpanElement>('wm-compose-from');
 
   fromLabel.textContent = state.activeMailbox;
   ccInput.value = '';
 
+  let initialHtml = '';
   if (mode === 'reply' && refMsg) {
     toInput.value = refMsg.from.address;
     subjectInput.value = /^re:/i.test(refMsg.subject) ? refMsg.subject : `Re: ${refMsg.subject}`;
-    bodyInput.value = `\n\n--- Em ${new Date(refMsg.createdAt).toLocaleString('pt-BR')}, ${refMsg.from.address} escreveu: ---\n${refMsg.textBody || ''}`;
+    const quoted = escapeHtml(refMsg.textBody || '').replace(/\n/g, '<br>');
+    initialHtml = `<p><br></p><blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b;margin:12px 0;">Em ${new Date(refMsg.createdAt).toLocaleString('pt-BR')}, ${escapeHtml(refMsg.from.address)} escreveu:<br>${quoted}</blockquote>`;
     state.replyContext = {
       inReplyTo: refMsg.messageIdHeader,
       threadId: refMsg.threadId,
@@ -508,21 +567,32 @@ function openComposer(mode: 'new' | 'reply' | 'forward' = 'new', refMsg?: EmailM
   } else if (mode === 'forward' && refMsg) {
     toInput.value = '';
     subjectInput.value = /^fwd:/i.test(refMsg.subject) ? refMsg.subject : `Fwd: ${refMsg.subject}`;
-    bodyInput.value = `\n\n--- Mensagem encaminhada ---\nDe: ${refMsg.from.address}\nAssunto: ${refMsg.subject}\n\n${refMsg.textBody || ''}`;
+    const fwd = refMsg.htmlBody
+      ? DOMPurify.sanitize(refMsg.htmlBody, { USE_PROFILES: { html: true } })
+      : escapeHtml(refMsg.textBody || '').replace(/\n/g, '<br>');
+    initialHtml = `<p><br></p><div style="border-top:1px solid #cbd5e1;padding-top:10px;color:#475569;"><strong>Mensagem encaminhada</strong><br>De: ${escapeHtml(refMsg.from.address)}<br>Assunto: ${escapeHtml(refMsg.subject)}<br><br>${fwd}</div>`;
   } else {
     toInput.value = '';
     subjectInput.value = '';
-    bodyInput.value = '';
   }
 
-  el<HTMLDivElement>('wm-compose-modal').classList.remove('hidden');
-  el<HTMLDivElement>('wm-compose-modal').classList.add('flex');
+  visual.innerHTML = initialHtml;
+  bodyInput.value = initialHtml;
+  setEditorMode('visual');
+
+  const drawer = el<HTMLElement>('wm-compose-modal');
+  const backdrop = el<HTMLDivElement>('wm-compose-backdrop');
+  backdrop.classList.add('open');
+  drawer.classList.add('open');
+  drawer.setAttribute('aria-hidden', 'false');
 }
 
 function closeComposer(): void {
-  const modal = el<HTMLDivElement>('wm-compose-modal');
-  modal.classList.add('hidden');
-  modal.classList.remove('flex');
+  const drawer = el<HTMLElement>('wm-compose-modal');
+  const backdrop = el<HTMLDivElement>('wm-compose-backdrop');
+  backdrop.classList.remove('open');
+  drawer.classList.remove('open');
+  drawer.setAttribute('aria-hidden', 'true');
 }
 
 function readFileAsBase64(file: File): Promise<string> {
@@ -555,18 +625,15 @@ async function handleSendEmail(event: Event): Promise<void> {
     .map((s) => s.trim())
     .filter(Boolean);
   const subject = el<HTMLInputElement>('wm-compose-subject').value.trim();
-  const text = el<HTMLTextAreaElement>('wm-compose-body').value;
+  const rawHtml = getComposerHtml();
+  const text = getComposerPlainText(rawHtml);
 
   if (to.length === 0) {
     setStatus('Informe ao menos um destinatário.', true);
     return;
   }
 
-  const activeBox = state.mailboxes.find((b) => b.address === state.activeMailbox);
-  const escapedHtml = escapeHtml(text).replace(/\n/g, '<br>');
-  const html = activeBox?.signatureHtml
-    ? `<div style="font-family:Inter,sans-serif;font-size:14px;">${escapedHtml}<br><br>${activeBox.signatureHtml}</div>`
-    : `<div style="font-family:Inter,sans-serif;font-size:14px;">${escapedHtml}</div>`;
+  const html = buildFinalHtml(rawHtml);
 
   sendBtn.disabled = true;
   sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Enviando...';
@@ -625,7 +692,8 @@ async function handleSaveDraft(): Promise<void> {
     .filter(Boolean)
     .map((address) => ({ address }));
   const subject = el<HTMLInputElement>('wm-compose-subject').value.trim();
-  const textBody = el<HTMLTextAreaElement>('wm-compose-body').value;
+  const htmlBody = getComposerHtml();
+  const textBody = getComposerPlainText(htmlBody);
 
   try {
     await addDoc(collection(db, 'mailboxes', state.activeMailbox, 'messages'), {
@@ -636,6 +704,7 @@ async function handleSaveDraft(): Promise<void> {
       subject: subject || '(Rascunho sem assunto)',
       snippet: textBody.slice(0, 140),
       textBody,
+      htmlBody,
       attachments: [],
       isRead: true,
       threadId: `draft_${Date.now()}`,
@@ -652,8 +721,30 @@ async function handleSaveDraft(): Promise<void> {
 function bindEvents(): void {
   el<HTMLButtonElement>('wm-compose-btn').addEventListener('click', () => openComposer('new'));
   el<HTMLButtonElement>('wm-compose-close').addEventListener('click', closeComposer);
+  el<HTMLDivElement>('wm-compose-backdrop').addEventListener('click', closeComposer);
   el<HTMLButtonElement>('wm-save-draft-btn').addEventListener('click', () => void handleSaveDraft());
   el<HTMLFormElement>('wm-compose-form').addEventListener('submit', (e) => void handleSendEmail(e));
+
+  document.querySelectorAll<HTMLButtonElement>('[data-editor-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.editorMode as EditorMode | undefined;
+      if (mode) setEditorMode(mode);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-cmd]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cmd = btn.dataset.cmd;
+      if (!cmd) return;
+      el<HTMLDivElement>('wm-compose-visual').focus();
+      if (cmd === 'createLink') {
+        const url = window.prompt('Digite a URL do link (ex.: https://southsea.com.br):');
+        if (url) document.execCommand('createLink', false, url);
+      } else {
+        document.execCommand(cmd, false);
+      }
+    });
+  });
 
   el<HTMLSelectElement>('wm-mailbox-select').addEventListener('change', (e) => {
     const target = e.target as HTMLSelectElement;

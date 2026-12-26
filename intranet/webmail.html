@@ -89,42 +89,69 @@
         </main>
     </div>
 
-    <!-- Modal Compositor -->
-    <div id="wm-compose-modal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
-        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div class="flex items-center justify-between px-5 py-3.5 border-b border-gray-200 dark:border-gray-700">
-                <h3 class="font-bold text-base">Novo E-mail</h3>
-                <button id="wm-compose-close" type="button" class="text-gray-400 hover:text-gray-700 dark:hover:text-white text-2xl leading-none">&times;</button>
-            </div>
-            <form id="wm-compose-form" class="p-5 space-y-3 overflow-y-auto flex-1">
+    <!-- Gaveta Compositor (Slide-over da direita) -->
+    <div id="wm-compose-backdrop" class="wm-drawer-backdrop"></div>
+    <aside id="wm-compose-modal" class="wm-drawer bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-800" aria-hidden="true">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-gray-800 shrink-0">
+            <div>
+                <h3 class="font-bold text-base text-gray-900 dark:text-white">Novo E-mail</h3>
                 <p class="text-xs text-gray-500 dark:text-gray-400">
                     Enviando como: <strong id="wm-compose-from" class="text-gray-800 dark:text-gray-200"></strong>
                 </p>
-                <input id="wm-compose-to" type="text" placeholder="Para (separe múltiplos por vírgula)" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
-                <input id="wm-compose-cc" type="text" placeholder="Cc (opcional)" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <input id="wm-compose-subject" type="text" placeholder="Assunto" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <textarea id="wm-compose-body" rows="10" placeholder="Escreva sua mensagem..." class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-
-                <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-                    <div class="flex items-center gap-3">
-                        <label class="cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 dark:text-gray-300 hover:text-blue-600">
-                            <i class="fas fa-paperclip"></i> Anexar (máx. 5 MB)
-                            <input id="wm-compose-files" type="file" multiple class="hidden">
-                        </label>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <button id="wm-save-draft-btn" type="button" class="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-xs font-semibold hover:bg-gray-100 dark:hover:bg-gray-700">
-                            Salvar Rascunho
-                        </button>
-                        <button id="wm-send-btn" type="submit" class="px-5 py-2 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold hover:opacity-90">
-                            <i class="fas fa-paper-plane mr-1"></i> Enviar
-                        </button>
-                    </div>
-                </div>
-                <div id="wm-compose-attachments-list" class="flex flex-wrap gap-2 pt-1"></div>
-            </form>
+            </div>
+            <button id="wm-compose-close" type="button" class="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-700 dark:hover:text-white text-xl leading-none" title="Fechar">&times;</button>
         </div>
-    </div>
+
+        <form id="wm-compose-form" class="p-5 space-y-3 overflow-y-auto flex-1 flex flex-col">
+            <input id="wm-compose-to" type="text" placeholder="Para (separe múltiplos por vírgula)" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+            <input id="wm-compose-cc" type="text" placeholder="Cc (opcional)" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <input id="wm-compose-subject" type="text" placeholder="Assunto" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+            <!-- Seletor de modo: Visual / HTML / Prévia -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div class="inline-flex rounded-lg border border-gray-200 dark:border-gray-700 p-0.5 bg-gray-100 dark:bg-gray-800 text-xs font-semibold">
+                    <button type="button" data-editor-mode="visual" class="wm-mode-btn active px-3 py-1 rounded-md transition">Visual</button>
+                    <button type="button" data-editor-mode="html" class="wm-mode-btn px-3 py-1 rounded-md transition">HTML</button>
+                    <button type="button" data-editor-mode="preview" class="wm-mode-btn px-3 py-1 rounded-md transition">Prévia</button>
+                </div>
+
+                <div id="wm-rich-toolbar" class="flex flex-wrap items-center gap-1">
+                    <button type="button" data-cmd="bold" title="Negrito" class="w-7 h-7 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-xs font-bold">B</button>
+                    <button type="button" data-cmd="italic" title="Itálico" class="w-7 h-7 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-xs italic">I</button>
+                    <button type="button" data-cmd="underline" title="Sublinhado" class="w-7 h-7 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-xs underline">U</button>
+                    <button type="button" data-cmd="insertUnorderedList" title="Lista" class="w-7 h-7 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-xs"><i class="fas fa-list-ul"></i></button>
+                    <button type="button" data-cmd="insertOrderedList" title="Lista numerada" class="w-7 h-7 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-xs"><i class="fas fa-list-ol"></i></button>
+                    <button type="button" data-cmd="createLink" title="Inserir link" class="w-7 h-7 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-xs"><i class="fas fa-link"></i></button>
+                    <button type="button" data-cmd="removeFormat" title="Limpar formatação" class="w-7 h-7 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-xs"><i class="fas fa-eraser"></i></button>
+                </div>
+            </div>
+
+            <!-- Editor Visual -->
+            <div id="wm-compose-visual" contenteditable="true" data-placeholder="Escreva sua mensagem..." class="wm-rich-editor w-full flex-1 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2.5 text-sm leading-relaxed focus:ring-2 focus:ring-blue-500"></div>
+
+            <!-- Editor HTML bruto -->
+            <textarea id="wm-compose-body" rows="12" placeholder="Cole ou escreva seu HTML completo aqui (tabelas, botões, estilos inline...)" class="hidden w-full flex-1 rounded-lg border border-gray-300 dark:border-gray-700 bg-slate-950 text-emerald-300 font-mono text-xs px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+
+            <!-- Prévia ao vivo -->
+            <iframe id="wm-compose-preview" class="hidden webmail-iframe flex-1" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-gray-200 dark:border-gray-800 shrink-0">
+                <label class="cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 dark:text-gray-300 hover:text-blue-600">
+                    <i class="fas fa-paperclip"></i> Anexar (máx. 5 MB)
+                    <input id="wm-compose-files" type="file" multiple class="hidden">
+                </label>
+                <div class="flex items-center gap-2">
+                    <button id="wm-save-draft-btn" type="button" class="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 text-xs font-semibold hover:bg-gray-100 dark:hover:bg-gray-800">
+                        Salvar Rascunho
+                    </button>
+                    <button id="wm-send-btn" type="submit" class="px-5 py-2 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold hover:opacity-90">
+                        <i class="fas fa-paper-plane mr-1"></i> Enviar
+                    </button>
+                </div>
+            </div>
+            <div id="wm-compose-attachments-list" class="flex flex-wrap gap-2"></div>
+        </form>
+    </aside>
 
     <script type="module" src="dist/webmail.js"></script>
 </body>
