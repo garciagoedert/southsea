@@ -32,12 +32,14 @@
   background-color: rgba(37, 99, 235, 0.12);
 }
 
-.webmail-folder-btn.active {
+.webmail-folder-btn.active,
+.webmail-folder-btn.active:hover {
   background-color: rgba(15, 23, 42, 0.92);
   color: #ffffff;
 }
 
-.dark .webmail-folder-btn.active {
+.dark .webmail-folder-btn.active,
+.dark .webmail-folder-btn.active:hover {
   background-color: rgba(59, 130, 246, 0.25);
   color: #93c5fd;
 }
