@@ -1,4 +1,25 @@
 import { findUser } from './auth.js';
+import { auth } from './firebase-config.js';
+import {
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+async function ensureFirebaseAuthSession(email, password) {
+    try {
+        await signInWithEmailAndPassword(auth, email, password);
+    } catch (err) {
+        if (err && (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential')) {
+            try {
+                await createUserWithEmailAndPassword(auth, email, password);
+            } catch (createErr) {
+                console.warn('Não foi possível criar sessão no Firebase Auth:', createErr?.code || createErr);
+            }
+        } else {
+            console.warn('Falha ao sincronizar Firebase Auth:', err?.code || err);
+        }
+    }
+}
 
 const COLOR_SCHEME_KEY = 'color-scheme';
 
@@ -201,6 +222,7 @@ async function handleLogin(e) {
         const foundUser = await findUser(email, password);
 
         if (foundUser) {
+            await ensureFirebaseAuthSession(email, password);
             sessionStorage.setItem('isLoggedIn', 'true');
             sessionStorage.setItem('currentUser', JSON.stringify(foundUser));
             sessionStorage.setItem('userName', foundUser.name);
