@@ -74,11 +74,14 @@
 
                 <!-- Coluna 2: Lista de Mensagens -->
                 <section class="border-r border-gray-200 dark:border-gray-800 flex flex-col min-h-0 bg-white dark:bg-gray-900">
-                    <div class="p-3 border-b border-gray-200 dark:border-gray-800">
-                        <div class="relative">
+                    <div class="p-3 border-b border-gray-200 dark:border-gray-800 flex items-center gap-2">
+                        <div class="relative flex-1 min-w-0">
                             <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
                             <input id="wm-search-input" type="text" placeholder="Buscar e-mails..." class="w-full pl-8 pr-3 py-2 rounded-lg bg-gray-100 dark:bg-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
+                        <button id="wm-refresh-btn" type="button" title="Atualizar caixa de entrada" class="w-9 h-9 shrink-0 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 flex items-center justify-center transition">
+                            <i id="wm-refresh-icon" class="fas fa-sync-alt text-xs"></i>
+                        </button>
                     </div>
                     <div id="wm-message-list" class="flex-1 overflow-y-auto"></div>
                 </section>

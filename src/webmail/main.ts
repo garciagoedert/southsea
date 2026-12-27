@@ -726,8 +726,44 @@ async function handleSaveDraft(): Promise<void> {
   }
 }
 
+async function handleRefresh(): Promise<void> {
+  if (!state.user) return;
+  const btn = el<HTMLButtonElement>('wm-refresh-btn');
+  const icon = el<HTMLElement>('wm-refresh-icon');
+  btn.disabled = true;
+  icon.classList.add('fa-spin');
+
+  try {
+    await loadMailboxes(state.user);
+    if (state.activeMailbox) {
+      const q = query(
+        collection(db, 'mailboxes', state.activeMailbox, 'messages'),
+        orderBy('createdAt', 'desc')
+      );
+      const snap = await getDocs(q);
+      state.messages = snap.docs.map((d: { id: string; data: () => Omit<EmailMessage, 'id'> }) => ({
+        id: d.id,
+        ...d.data(),
+      }));
+      renderFolderCounts();
+      renderMessageList();
+      renderReadingPane();
+    }
+    setStatus('Caixa atualizada.');
+  } catch (err) {
+    console.error('Erro ao atualizar caixa:', err);
+    setStatus('Erro ao atualizar a caixa de e-mail.', true);
+  } finally {
+    window.setTimeout(() => {
+      icon.classList.remove('fa-spin');
+      btn.disabled = false;
+    }, 350);
+  }
+}
+
 function bindEvents(): void {
   el<HTMLButtonElement>('wm-compose-btn').addEventListener('click', () => openComposer('new'));
+  el<HTMLButtonElement>('wm-refresh-btn').addEventListener('click', () => void handleRefresh());
   el<HTMLButtonElement>('wm-compose-close').addEventListener('click', closeComposer);
   el<HTMLDivElement>('wm-compose-backdrop').addEventListener('click', closeComposer);
   el<HTMLButtonElement>('wm-save-draft-btn').addEventListener('click', () => void handleSaveDraft());
