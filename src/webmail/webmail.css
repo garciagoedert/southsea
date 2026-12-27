@@ -46,10 +46,13 @@
 
 .webmail-iframe {
   width: 100%;
-  min-height: 360px;
+  height: 100%;
+  min-height: 480px;
+  flex: 1;
   border: 1px solid rgba(148, 163, 184, 0.25);
   border-radius: 0.75rem;
   background: #ffffff;
+  display: block;
 }
 
 /* Gaveta lateral deslizante da direita (Composer) */

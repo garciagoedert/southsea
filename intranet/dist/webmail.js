@@ -1802,7 +1802,7 @@ function St() {
         </div>
       </div>
 
-      <div class="mt-5 flex-1">
+      <div class="mt-5 flex-1 flex flex-col min-h-0">
         ${r ? '<iframe id="wm-html-frame" class="webmail-iframe" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>' : `<pre class="whitespace-pre-wrap font-sans text-sm leading-relaxed text-gray-800 dark:text-gray-200">${P(t.textBody || "")}</pre>`}
       </div>
 
