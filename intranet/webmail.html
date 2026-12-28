@@ -49,9 +49,27 @@
                         <i class="fas fa-pen"></i> Novo E-mail
                     </button>
 
-                    <div>
-                        <label for="wm-mailbox-select" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1">Caixa ativa</label>
-                        <select id="wm-mailbox-select" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+                    <div id="wm-mailbox-switcher" class="relative">
+                        <button
+                            id="wm-mailbox-trigger"
+                            type="button"
+                            aria-haspopup="listbox"
+                            aria-expanded="false"
+                            class="wm-mailbox-trigger w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-left transition hover:bg-gray-200/60 dark:hover:bg-gray-800/80 disabled:cursor-default disabled:hover:bg-transparent"
+                        >
+                            <span id="wm-mailbox-avatar" class="w-7 h-7 rounded-full bg-slate-900 dark:bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0">?</span>
+                            <span class="min-w-0 flex-1">
+                                <span id="wm-mailbox-name" class="block text-xs font-semibold text-gray-900 dark:text-white truncate">Carregando...</span>
+                                <span id="wm-mailbox-address" class="block text-[11px] text-gray-500 dark:text-gray-400 truncate"></span>
+                            </span>
+                            <i id="wm-mailbox-chevron" class="fas fa-chevron-down text-[10px] text-gray-400 shrink-0 transition-transform duration-150 hidden"></i>
+                        </button>
+                        <div
+                            id="wm-mailbox-menu"
+                            role="listbox"
+                            aria-label="Selecionar caixa de e-mail"
+                            class="wm-mailbox-menu hidden absolute left-0 right-0 mt-1.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg py-1 z-30 max-h-64 overflow-y-auto"
+                        ></div>
                     </div>
 
                     <nav class="space-y-1 text-sm">

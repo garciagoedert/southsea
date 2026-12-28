@@ -111,3 +111,26 @@
   color: #94a3b8;
   pointer-events: none;
 }
+
+/* Seletor discreto de caixa ativa */
+.wm-mailbox-trigger[aria-expanded='true'] #wm-mailbox-chevron {
+  transform: rotate(180deg);
+}
+
+.wm-mailbox-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+  transition: background-color 0.12s ease;
+}
+
+.wm-mailbox-option:hover {
+  background-color: rgba(148, 163, 184, 0.14);
+}
+
+.wm-mailbox-option.active {
+  background-color: rgba(37, 99, 235, 0.08);
+}

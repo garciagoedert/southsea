@@ -120,27 +120,115 @@ function setStatus(message: string, isError = false): void {
   window.setTimeout(() => banner.classList.add('hidden'), 5000);
 }
 
+function getSavedMailboxKey(user: CurrentUser): string {
+  return `southsea:webmail:activeMailbox:${user.email.toLowerCase()}`;
+}
+
+function getSavedMailbox(user: CurrentUser): string | null {
+  try {
+    return localStorage.getItem(getSavedMailboxKey(user));
+  } catch {
+    return null;
+  }
+}
+
+function saveActiveMailbox(mailbox: string): void {
+  if (!state.user) return;
+  try {
+    localStorage.setItem(getSavedMailboxKey(state.user), mailbox);
+  } catch {
+    // Ignora falha de storage em navegadores restritos
+  }
+}
+
+function closeMailboxMenu(): void {
+  const trigger = document.getElementById('wm-mailbox-trigger');
+  const menu = document.getElementById('wm-mailbox-menu');
+  if (trigger) trigger.setAttribute('aria-expanded', 'false');
+  if (menu) menu.classList.add('hidden');
+}
+
+function selectMailbox(address: string): void {
+  if (!address || address === state.activeMailbox) {
+    closeMailboxMenu();
+    return;
+  }
+  state.activeMailbox = address;
+  state.activeMessageId = null;
+  saveActiveMailbox(address);
+  renderMailboxSelector();
+  closeMailboxMenu();
+  subscribeMessages(address);
+}
+
 function renderMailboxSelector(): void {
-  const select = el<HTMLSelectElement>('wm-mailbox-select');
-  select.innerHTML = '';
+  const trigger = el<HTMLButtonElement>('wm-mailbox-trigger');
+  const avatar = el<HTMLSpanElement>('wm-mailbox-avatar');
+  const nameEl = el<HTMLSpanElement>('wm-mailbox-name');
+  const addrEl = el<HTMLSpanElement>('wm-mailbox-address');
+  const chevron = el<HTMLElement>('wm-mailbox-chevron');
+  const menu = el<HTMLDivElement>('wm-mailbox-menu');
 
   if (state.mailboxes.length === 0) {
-    const opt = document.createElement('option');
-    opt.value = '';
-    opt.textContent = 'Nenhuma caixa vinculada';
-    select.appendChild(opt);
-    select.disabled = true;
+    avatar.textContent = '!';
+    nameEl.textContent = 'Sem caixa vinculada';
+    addrEl.textContent = '';
+    chevron.classList.add('hidden');
+    trigger.disabled = true;
+    menu.innerHTML = '';
     return;
   }
 
-  select.disabled = false;
-  for (const box of state.mailboxes) {
-    const opt = document.createElement('option');
-    opt.value = box.address;
-    opt.textContent = box.displayName ? `${box.displayName} (${box.address})` : box.address;
-    if (box.address === state.activeMailbox) opt.selected = true;
-    select.appendChild(opt);
+  const active =
+    state.mailboxes.find((b) => b.address === state.activeMailbox) || state.mailboxes[0];
+  const label = active.displayName || active.address.split('@')[0];
+
+  avatar.textContent = label.charAt(0).toUpperCase();
+  nameEl.textContent = label;
+  addrEl.textContent = active.address;
+  trigger.title = `${label} (${active.address})`;
+
+  const hasMultiple = state.mailboxes.length > 1;
+  trigger.disabled = !hasMultiple;
+  chevron.classList.toggle('hidden', !hasMultiple);
+
+  if (!hasMultiple) {
+    menu.innerHTML = '';
+    closeMailboxMenu();
+    return;
   }
+
+  menu.innerHTML = state.mailboxes
+    .map((box) => {
+      const boxLabel = box.displayName || box.address.split('@')[0];
+      const isSelected = box.address === state.activeMailbox;
+      return `
+        <button
+          type="button"
+          role="option"
+          aria-selected="${isSelected}"
+          data-mailbox-option="${escapeHtml(box.address)}"
+          class="wm-mailbox-option ${isSelected ? 'active' : ''}"
+        >
+          <span class="w-6 h-6 rounded-full ${isSelected ? 'bg-slate-900 dark:bg-blue-600 text-white' : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200'} text-[11px] font-bold flex items-center justify-center shrink-0">
+            ${escapeHtml(boxLabel.charAt(0).toUpperCase())}
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-xs font-semibold text-gray-900 dark:text-white truncate">${escapeHtml(boxLabel)}</span>
+            <span class="block text-[10px] text-gray-500 dark:text-gray-400 truncate">${escapeHtml(box.address)}</span>
+          </span>
+          ${isSelected ? '<i class="fas fa-check text-[10px] text-blue-600 dark:text-blue-400 shrink-0"></i>' : ''}
+        </button>
+      `;
+    })
+    .join('');
+
+  menu.querySelectorAll<HTMLButtonElement>('[data-mailbox-option]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const addr = btn.dataset.mailboxOption;
+      if (addr) selectMailbox(addr);
+    });
+  });
 }
 
 function renderFolderCounts(): void {
@@ -439,8 +527,19 @@ async function loadMailboxes(user: CurrentUser): Promise<void> {
       a.address.localeCompare(b.address)
     );
 
-    if (!state.activeMailbox && state.mailboxes.length > 0) {
-      state.activeMailbox = state.mailboxes[0].address;
+    const saved = getSavedMailbox(user);
+    const hasCurrent = state.activeMailbox && state.mailboxes.some((b) => b.address === state.activeMailbox);
+    const hasSaved = saved && state.mailboxes.some((b) => b.address === saved);
+
+    if (!hasCurrent) {
+      if (hasSaved && saved) {
+        state.activeMailbox = saved;
+      } else if (state.mailboxes.length > 0) {
+        state.activeMailbox = state.mailboxes[0].address;
+        saveActiveMailbox(state.activeMailbox);
+      } else {
+        state.activeMailbox = null;
+      }
     }
 
     renderMailboxSelector();
@@ -790,12 +889,29 @@ function bindEvents(): void {
     });
   });
 
-  el<HTMLSelectElement>('wm-mailbox-select').addEventListener('change', (e) => {
-    const target = e.target as HTMLSelectElement;
-    if (!target.value) return;
-    state.activeMailbox = target.value;
-    state.activeMessageId = null;
-    subscribeMessages(target.value);
+  el<HTMLButtonElement>('wm-mailbox-trigger').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const trigger = el<HTMLButtonElement>('wm-mailbox-trigger');
+    if (trigger.disabled) return;
+    const menu = el<HTMLDivElement>('wm-mailbox-menu');
+    const isOpen = !menu.classList.contains('hidden');
+    if (isOpen) {
+      closeMailboxMenu();
+    } else {
+      trigger.setAttribute('aria-expanded', 'true');
+      menu.classList.remove('hidden');
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    const switcher = document.getElementById('wm-mailbox-switcher');
+    if (switcher && !switcher.contains(e.target as Node)) {
+      closeMailboxMenu();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMailboxMenu();
   });
 
   el<HTMLInputElement>('wm-search-input').addEventListener('input', (e) => {
