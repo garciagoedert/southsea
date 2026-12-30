@@ -108,16 +108,47 @@ function formatBytes(bytes: number): string {
 }
 
 function setStatus(message: string, isError = false): void {
-  const banner = el<HTMLDivElement>('wm-status-banner');
-  if (!message) {
-    banner.classList.add('hidden');
-    return;
+  const container = document.getElementById('wm-toast-container');
+  if (!container || !message) return;
+
+  const toast = document.createElement('div');
+  toast.className = `wm-toast${isError ? ' is-error' : ''}`;
+  toast.setAttribute('role', isError ? 'alert' : 'status');
+
+  const icon = document.createElement('i');
+  icon.className = isError
+    ? 'fas fa-exclamation-circle text-red-500 text-sm shrink-0'
+    : 'fas fa-check-circle text-emerald-500 text-sm shrink-0';
+
+  const text = document.createElement('span');
+  text.textContent = message;
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'wm-toast-close';
+  closeBtn.setAttribute('aria-label', 'Fechar notificação');
+  closeBtn.innerHTML = '&times;';
+
+  toast.append(icon, text, closeBtn);
+  container.appendChild(toast);
+
+  // Limita a 3 toasts simultâneos para manter a tela limpa
+  while (container.children.length > 3) {
+    container.firstElementChild?.remove();
   }
-  banner.textContent = message;
-  banner.className = isError
-    ? 'px-4 py-2 text-sm bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200 border-b border-red-200 dark:border-red-800'
-    : 'px-4 py-2 text-sm bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200 border-b border-emerald-200 dark:border-emerald-800';
-  window.setTimeout(() => banner.classList.add('hidden'), 5000);
+
+  requestAnimationFrame(() => toast.classList.add('show'));
+
+  let removed = false;
+  const dismiss = (): void => {
+    if (removed) return;
+    removed = true;
+    toast.classList.remove('show');
+    window.setTimeout(() => toast.remove(), 220);
+  };
+
+  closeBtn.addEventListener('click', dismiss);
+  window.setTimeout(dismiss, isError ? 5000 : 3000);
 }
 
 function getSavedMailboxKey(user: CurrentUser): string {
